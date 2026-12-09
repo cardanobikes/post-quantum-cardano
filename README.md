@@ -105,7 +105,13 @@ Stake pools sign every block header with a KES key: Sum6KES over Ed25519, 448 by
 
 The header-size guardrail MBHS-01 caps headers at 5,000 bytes. Ported as is, CompactSumKES still exceeds it, because at the bottom level it carries the sibling leaf's full 1,312-byte ML-DSA key. That costs nothing with Ed25519, whose 32-byte key is the size of a hash. Hashing the leaf's key brings the signature to 3,924 bytes, under the guardrail even with the rest of the header. That needs a new single-period KES type, not only a new signature scheme.
 
-A post-quantum KES leaf alone doesn't make block production quantum-safe: the operational certificate is still signed by an Ed25519 cold key, which a quantum attacker could forge.
+A post-quantum KES leaf alone doesn't make block production quantum-safe. The operational certificate is still signed by an Ed25519 cold key, which a quantum attacker could forge, and the VRF key in every header is on the same curve. Measured as whole Conway headers, with real KES and certificate signatures ([Whole header](https://github.com/cardanochest/kes-pq-header-spike#whole-header)):
+- With the hashed-leaf KES, the header is 4,337 bytes.
+- An ML-DSA-44 cold key takes it to 6,694 bytes (7,975 with the key in the header). Falcon-512 takes it to 4,940 (5,806).
+- Two changes bring any cold-key scheme back to 4,234: a hash of the cold key in place of the key, and the operational certificate registered on chain at each KES rotation.
+- That leaves 949 bytes for a post-quantum VRF. One of 608 bytes (iVRF, assumed) fits, at 4,699.
+
+None of these comes near the headers under 1,500 bytes that CIP-0164 (Leios) assumes.
 
 ## On preprod
 
@@ -127,11 +133,21 @@ On 9 December 2026 every wallet made real spends on Cardano's preprod testnet, f
 
 Each wallet published its script once as a reference script; the fees include the reference-script fee. Second runs of the SLH-DSA and Falcon wallets, each with its own keys and tooling, also landed: Falcon ETHFALCON ([06bd6270…](https://preprod.cardanoscan.io/transaction/06bd6270642850a1616ebb1889a9fd405cdb97f344e5cd8ee0f78d585715e99a), [8701a841…](https://preprod.cardanoscan.io/transaction/8701a841b59a7091be41095b9e8aabcb59933f59cd89bda23c52a5482e58739f)), Falcon SHAKE256 ([a3734f4b…](https://preprod.cardanoscan.io/transaction/a3734f4bfc435af3085142cdf6fcec64a98694878fd8265d1df981870956f720), [d310f6cb…](https://preprod.cardanoscan.io/transaction/d310f6cb936134bcd957c7861951f3314e6acd72aecf3f0870ab25386103bfa5)) and SLH-DSA ([ccfc8d5d…](https://preprod.cardanoscan.io/transaction/ccfc8d5d6a6a68399fd60e5a97f6c81c51263c4cb4ed042eaa99385af09edaf3), [71872c8f…](https://preprod.cardanoscan.io/transaction/71872c8f3027210188834565030f3d8c484c0de9a17fe3b8e4d0900083c88a01)). The Touch ID spend paid a little more than the software key's: its fee and budget had to be fixed before the passkey signed, so they carry a margin. [preprod/](preprod/) has the harness for the SLH-DSA, Falcon and passkey runs, the approval page, and a record of the run.
 
+**Stake and governance with the same key.** The SLH-DSA wallet's v2 is its own stake credential and DRep credential. It signs certificates, withdrawals, votes, the fee and the validity range as well as inputs and outputs, with still one signature check per transaction. On preprod, with one key, it:
+- registered and delegated to a pool ([b4aad9b5…](https://preprod.cardanoscan.io/transaction/b4aad9b57dc35c9d9cf639f8e365b12f9c7a78c84585be67f549d6705167473b), 0.909 ADA);
+- registered as a DRep and delegated its votes to it ([24330753…](https://preprod.cardanoscan.io/transaction/243307539f5c53db261644121fa100e22fdebe64f1293337284b54ff4e2427ea), 0.909);
+- withdrew zero ([1d1f36e7…](https://preprod.cardanoscan.io/transaction/1d1f36e78eb0af32c3108a4d87edd0a5b999d338dd7fce4ce0a884908285b52b), 0.901);
+- voted Abstain on an InfoAction ([c15c7f34…](https://preprod.cardanoscan.io/transaction/c15c7f34a7397fefbec1abb04bfae8ecbae8ed3dff78c2b31c95d036ff61e41e), 0.903);
+- retired the DRep and deregistered while spending from the wallet ([976b7f46…](https://preprod.cardanoscan.io/transaction/976b7f46ab24a968100c828d65133ae626ba504ba5d92adaed1027c2cd7cee43), 0.913).
+
+A post-quantum DRep key protects that DRep's votes; delegators' own stake keys still decide where voting power points.
+
 ## Limits
 
 - **Unaudited, and not on mainnet.** Except for the SLH-DSA verifier, which had its own audit, nothing here has been audited. Each repository has unit tests and judge cases, including tampering and edge cases, and every wallet has made real spends on preprod.
 - **One run each.** The preprod fees come from one run per wallet. Execution varies by a few percent with the signature, and a fee depends on what else a transaction carries.
-- **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed.
+- **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed; the SLH-DSA wallet's v2 avoids one by being its own stake credential.
+- **What a signature covers.** The wallets sign input references and outputs; v2 also signs the fee, validity range, certificates, withdrawals and votes. Collateral, metadata and the transaction id stay unsigned. So a pending spend can be rebuilt under another transaction id, which was shown on preprod. In v1 the rebuilt spend can also drop the signer's TTL.
 - **Falcon's variant.** The cheaper Falcon wallet uses ETHFALCON's hash, not the standard one.
 
 ## Repositories
@@ -139,20 +155,21 @@ Each wallet published its script once as a reference script; the fees include th
 | Repository | What it is |
 |---|---|
 | [cardano-pq-vault](https://github.com/cardanochest/cardano-pq-vault) | WOTS+C vault: one-time keys, 0.087 ADA per spend |
-| [cardano-slh-dsa-wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend |
+| [cardano-slh-dsa-wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend; v2 is also its own stake and DRep credential |
 | [cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; Plutus Data encoder for computing messages |
 | [cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.732 ADA per spend, checked with a real Touch ID passkey |
 | [aiken-wots-c](https://github.com/cardanochest/aiken-wots-c) | WOTS+C signature check in Aiken, 0.078 ADA |
 | [plutus-falcon](https://github.com/cardanochest/plutus-falcon) | Falcon-512 checks in hand-written UPLC, 0.560 and 1.32 ADA |
 | [plutus-keccak-builtin](https://github.com/cardanochest/plutus-keccak-builtin) | Draft proposal: a Keccak-f[1600] builtin |
 | [plutus-secp256r1](https://github.com/cardanochest/plutus-secp256r1) | Draft proposal: a secp256r1 (passkey) builtin |
-| [kes-pq-header-spike](https://github.com/cardanochest/kes-pq-header-spike) | Post-quantum KES header layouts, 3,924-byte minimum |
+| [kes-pq-header-spike](https://github.com/cardanochest/kes-pq-header-spike) | Post-quantum KES header layouts, 3,924-byte minimum; the whole header with post-quantum cold keys and VRF |
 
 ## Credits
 
 - **HarmonicLabs:** [winternitz-vault](https://github.com/HarmonicLabs/winternitz-vault), the first Winternitz vault on Cardano, and prior art for signing serialised inputs and outputs.
 - **Dean Little:** Solana's Winternitz Vault, the pattern of one-time hash-based keys rotated on every spend.
-- **Quantova:** CIP-0206 (ML-DSA and SLH-DSA builtins), and the ML-DSA-44 SumKES reference (5,364 bytes).
+- **Quantova:** CIP-0206 (ML-DSA and SLH-DSA builtins), the ML-DSA-44 SumKES reference (5,364 bytes), and CIPs PR #1341 (ML-DSA-44 KES leaf). **hjeljeli32:** CIPs PR #1320, CPS-0030's measurement of Falcon as the KES leaf.
+- **Muhammed F. Esgin, Oguzhan Ersoy, Veronika Kuchta, Julian Loss, Amin Sakzad, Ron Steinfeld, Wayne Yang and Raymond K. Zhao:** iVRF (ASIA CCS 2023), and Esgin's comparison of post-quantum VRF sizes. **CIP-0164** (William Wolff, Brian W Bush, Sebastian Nagel, Nicolas Frisby, Giorgos Panagiotakos, Andre Knipsel, Yves Hauser, Simon Gellis, Paul Clark): Leios's header-size assumption.
 - **IntersectMBO:** cardano-node and cardano-cli. **IOG:** Mithril, which bootstrapped the preprod node. **Koios:** the independent check of the preprod transactions.
 - **Ryun1 and improve.blue:** the challenges, `uplc-judge` and its pinned cost model, and the proposed `aiken-wots-c` and `kes-pq-header` challenges.
 - **ZKNox (Renaud Dubois, Simon Masson and team)** and the **EIP-8052 authors** (Renaud Dubois, Simon Masson, Antonio Sanso, Marius van der Wijden, Kevaundray Wedderburn, Zhenfei Zhang, Nicolas Consigny): ETHFALCON and the Keccak-PRNG hash-to-point. **Thomas Prest:** the original falcon.py.
@@ -160,7 +177,7 @@ Each wallet published its script once as a reference script; the fees include th
 - **WOTS+C:** Hülsing, Kudinov, Ronen and Yogev. **RFC 8554 (LMS):** McGrew, Curcio and Fluhrer.
 - **EIP-7951** (Carl Beekhuizen, Ulaş Erdoğan, Doğan Alpaslan) and the **W3C WebAuthn** specification.
 - **IntersectMBO:** cardano-base's KES implementations. **CIP-0101** (Sergei Patrikeev, Iñigo Querejeta-Azurmendi, Michael Peyton Jones) and **CIP-0122/0123** (Koz Ross): the `keccak_256` and bitwise builtins these checks use.
-- **Aiken**, **RustCrypto** (`slh-dsa`, `ml-dsa`), **PyCA cryptography** and **pycryptodome:** the tools.
+- **Aiken**, **RustCrypto** (`slh-dsa`, `ml-dsa`), **Thomas Pornin**'s `fn-dsa`, **ed25519-dalek**, **PyCA cryptography** and **pycryptodome:** the tools.
 - **The Cardano Developer Portal**, on signature domain separation, and **CertiK**, on binding passkey challenges to transactions.
 
 Text licensed under CC BY 4.0. The code in each repository is Apache-2.0.
