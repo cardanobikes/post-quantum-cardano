@@ -1,0 +1,336 @@
+{
+ "ref": {
+  "slh": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#0",
+  "falcon": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#1",
+  "falcon-shake": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#2",
+  "passkey": "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#0"
+ },
+ "collateral": [
+  "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#1",
+  20000000
+ ],
+ "deposits": {
+  "slh": [
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#2",
+    100000000
+   ],
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#3",
+    50000000
+   ]
+  ],
+  "falcon": [
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#4",
+    100000000
+   ],
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#5",
+    50000000
+   ]
+  ],
+  "falcon-shake": [
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#6",
+    100000000
+   ],
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#7",
+    50000000
+   ]
+  ],
+  "passkey": [
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#8",
+    100000000
+   ],
+   [
+    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#9",
+    50000000
+   ]
+  ]
+ },
+ "change": [
+  "6031faeef102d694608df1d5f4a65263985955c770f573598e9ef230c4823c99#2",
+  9078603829
+ ],
+ "setup": {
+  "setup1": [
+   "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1",
+   712817
+  ],
+  "setup2": [
+   "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016",
+   348189
+  ]
+ },
+ "spends": {
+  "slh-pay": {
+   "wallet": "slh",
+   "shape": "live-pay",
+   "intent": "cd355c43a57937c4e7ef4e8edd2baedd3a75d2d53a75088495bd4af5cbac8761",
+   "fee": 885808,
+   "size": 8410,
+   "declared": [
+    2108440752,
+    2823537
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 1976016681,
+     "mem": 2681339,
+     "lovelace": 297185
+    }
+   ],
+   "txid": "e7479a15ac3ce0909e20a063294439ef6f92340f82a9f081b9121f236c853b57",
+   "change": [
+    "e7479a15ac3ce0909e20a063294439ef6f92340f82a9f081b9121f236c853b57#1",
+    89114192
+   ]
+  },
+  "falcon-pay": {
+   "wallet": "falcon",
+   "shape": "live-pay",
+   "intent": "0b53073c9bb834b3b18cdaa994b03c78e3902c74cd0a81543234e856e667ceea",
+   "fee": 939763,
+   "size": 2990,
+   "declared": [
+    3810978239,
+    5335089
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 3700278481,
+     "mem": 5180421,
+     "lovelace": 565701
+    }
+   ],
+   "txid": "db4e663469570cd117b8c937d55046a79eae0fd3a2944085a27673a8078389bd",
+   "change": [
+    "db4e663469570cd117b8c937d55046a79eae0fd3a2944085a27673a8078389bd#1",
+    89060237
+   ]
+  },
+  "falcon-shake-pay": {
+   "wallet": "falcon-shake",
+   "shape": "live-pay",
+   "intent": "1ad8887829652a9d423fdc3c1bd318c6b1c18121079a1dbb03dfa71086cef258",
+   "fee": 1729816,
+   "size": 2994,
+   "declared": [
+    7237110683,
+    14522062
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 7044715104,
+     "mem": 14135958,
+     "lovelace": 1323569
+    }
+   ],
+   "txid": "6e0e2fc3dc5abdc1d8a105cc5918ce265079066d025e62500da62c2fc2095fbc",
+   "change": [
+    "6e0e2fc3dc5abdc1d8a105cc5918ce265079066d025e62500da62c2fc2095fbc#1",
+    88270184
+   ]
+  },
+  "passkey-pay": {
+   "wallet": "passkey",
+   "shape": "live-pay",
+   "intent": "bd777b9d87834f55a3c0b935c098e58ce8707b2b39b849a38560636b4fffec67",
+   "fee": 1003674,
+   "size": 677,
+   "declared": [
+    3443426575,
+    8809847
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 3326655722,
+     "mem": 8521868,
+     "lovelace": 731564
+    }
+   ],
+   "txid": "7ddec31140baff4ff5bb1bc209337657b5df7c4f67e4443d4f894f24ba626ceb",
+   "change": [
+    "7ddec31140baff4ff5bb1bc209337657b5df7c4f67e4443d4f894f24ba626ceb#1",
+    88996326
+   ]
+  },
+  "slh-consolidate": {
+   "wallet": "slh",
+   "shape": "live-consolidate",
+   "intent": "20fd2dcc17dcd304367d47f0089589b68fc4297d9be0a6f8e9de121bd1597093",
+   "fee": 893023,
+   "size": 8425,
+   "declared": [
+    2089615729,
+    2820685
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 2075261339,
+     "mem": 2774070,
+     "lovelace": 309691
+    },
+    {
+     "cpu": 14525713,
+     "mem": 30133,
+     "lovelace": 2786
+    }
+   ],
+   "txid": "d30b7c7ae2120e3786727b4a92a5f21a1ffb84b58a13a038b7393e951b42a774",
+   "change": [
+    "d30b7c7ae2120e3786727b4a92a5f21a1ffb84b58a13a038b7393e951b42a774#0",
+    138221169
+   ]
+  },
+  "falcon-consolidate": {
+   "wallet": "falcon",
+   "shape": "live-consolidate",
+   "intent": "e8e624c880e79f1f8de38b7788ef51e5bb8fc448f11b52a5967ef8f9ee33d0c6",
+   "fee": 946034,
+   "size": 3005,
+   "declared": [
+    3792289797,
+    5315712
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 3689312247,
+     "mem": 5175922,
+     "lovelace": 564651
+    },
+    {
+     "cpu": 14525713,
+     "mem": 30133,
+     "lovelace": 2786
+    }
+   ],
+   "txid": "c0c5079d3731d9000a6afa0ec2ed0940cb6d01ce6607b8f90480a80942303200",
+   "change": [
+    "c0c5079d3731d9000a6afa0ec2ed0940cb6d01ce6607b8f90480a80942303200#0",
+    138114203
+   ]
+  },
+  "falcon-shake-consolidate": {
+   "wallet": "falcon-shake",
+   "shape": "live-consolidate",
+   "intent": "54ef957301e2e019a1c91dc6af53ba86c6ff15dc4b1272f856b43ac5adb486f6",
+   "fee": 1741818,
+   "size": 3009,
+   "declared": [
+    7248920840,
+    14563889
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 7023131904,
+     "mem": 14110349,
+     "lovelace": 1320535
+    },
+    {
+     "cpu": 14525713,
+     "mem": 30133,
+     "lovelace": 2786
+    }
+   ],
+   "txid": "5722006d911652d8b472c2068c1874e1944ba732fc8a179dfc77d9e61754d304",
+   "change": [
+    "5722006d911652d8b472c2068c1874e1944ba732fc8a179dfc77d9e61754d304#0",
+    136528366
+   ]
+  },
+  "passkey-consolidate": {
+   "wallet": "passkey",
+   "shape": "live-consolidate",
+   "intent": "9cee53c58ad3c2aa3ffa9895a4525a7b103c95c7e1469304e7b5592257bb54e9",
+   "fee": 1013850,
+   "size": 694,
+   "declared": [
+    3443917155,
+    8832646
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 3293765722,
+     "mem": 8446907,
+     "lovelace": 724868
+    },
+    {
+     "cpu": 19525774,
+     "mem": 45315,
+     "lovelace": 4023
+    }
+   ],
+   "txid": "648c6ba3be7b1db8324797fbcd6b3f69f3f8cd2fe12e7ece3f72e9ce0e31d28e",
+   "change": [
+    "648c6ba3be7b1db8324797fbcd6b3f69f3f8cd2fe12e7ece3f72e9ce0e31d28e#0",
+    137982476
+   ]
+  }
+ },
+ "touchid": {
+  "xy": "651822e3fcf2075cb272f38d3cc770af143dee3577400ced1fdda46cb636e65bade1b6bbb6dd75e753280d075bfddead3d14453f1077e81bc4fe15821b1738e8",
+  "ref": "6031faeef102d694608df1d5f4a65263985955c770f573598e9ef230c4823c99#0",
+  "deposit": [
+   "6031faeef102d694608df1d5f4a65263985955c770f573598e9ef230c4823c99#1",
+   100000000
+  ],
+  "fund_tx": [
+   "6031faeef102d694608df1d5f4a65263985955c770f573598e9ef230c4823c99",
+   335165
+  ],
+  "fee": 1107070,
+  "intent": "b0453a25c5b6dc4424f81b7cd67e0b01eef4dc8fb37a36f6fc0bce5ed756a275",
+  "txid": "e17c221d5b30423bf7e3312183f0afa21e04da4a4b3dbfaddc80567eb2143060",
+  "size": 777,
+  "min_fee": 1103594,
+  "inputs": [
+   {
+    "cpu": 3333336363,
+    "mem": 8535611,
+    "lovelace": 732839
+   }
+  ],
+  "client_data_json": "{\"type\":\"webauthn.get\",\"challenge\":\"sEU6JcW23EQk-Bt81n4LAe703I-zejb2_AvOXtdWonU\",\"origin\":\"http://localhost:8765\",\"crossOrigin\":false,\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl/yabPex\"}",
+  "flags": 29,
+  "script_hash": "f80719a2323f1608a4a5d01f5990edd8d6de54a5f3a99b23f3bb4fae",
+  "address": "addr_test1wruqwxdzxgl3vz9y5hgp7kvsahvddhj55he6nxer7wa5ltsd7gknm",
+  "script_size": 3799
+ },
+ "scripts": {
+  "slh": {
+   "hash": "8fb260ac8c6363764c9a2438926396b852115caea40fae05957f8c4d",
+   "address": "addr_test1wz8myc9v333kxajvngjr3ynrj6u9yy2u46jqlts9j4lccnggd0and",
+   "size": 2722
+  },
+  "falcon": {
+   "hash": "68074bd67e4c0f014082f53d4b72b6f9b33306e8eb3744ba5a686bb3",
+   "address": "addr_test1wp5qwj7k0exq7q2qst6n6jmjkmumxvcxar4nw396tf5xhvcvcr8eg",
+   "size": 4373
+  },
+  "falcon-shake": {
+   "hash": "6af45c247068dd617bbe54ff53ee3f8febe87de544e4e0c6e3ebd94e",
+   "address": "addr_test1wp40ghpywp5d6ctmhe2075lw8787h6rau4zwfcxxu04ajnsszkzs9",
+   "size": 5224
+  },
+  "passkey": {
+   "hash": "f8688ee735e8384f381efaa842a967ab289173483b99cf89edc215c9",
+   "address": "addr_test1wrux3rh8xh5rsnecrma2ss4fv74j3ytnfqaennufahpptjgt7vvwj",
+   "size": 3799
+  }
+ },
+ "network": "preprod (testnet magic 1)",
+ "date": "2026-12-09",
+ "tools": "cardano-cli 11.2.3.0; ledger script costs from transaction calculate-plutus-script-cost"
+}

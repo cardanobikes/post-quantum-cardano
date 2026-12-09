@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approve a cardano-passkey-wallet spend</title>
+<style>
+  body { font: 15px/1.5 -apple-system, system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1d1d1f; }
+  button { font-size: 15px; padding: 8px 14px; margin: 6px 6px 6px 0; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #f4f4f5; padding: 12px; border-radius: 6px; min-height: 2em; }
+  code { font-size: 13px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Approve a spend</h1>
+<p>Your passkey approves the transaction intent below: the 32-byte challenge that <code>cw.py touchid-prepare</code> printed. Open this page as <code>http://localhost:PORT/passkey-sign.html#c=INTENT</code>, from a local server, so the passkey's RP ID is <code>localhost</code>. Nothing leaves the page.</p>
+<p>Intent: <code id="intent">none: add #c=&lt;64 hex characters&gt; to the address</code></p>
+<button id="sign" disabled>Approve with your passkey</button>
+<button id="copy" disabled>Copy output</button>
+<pre id="out"></pre>
+<script>
+const m = location.hash.match(/c=([0-9a-fA-F]{64})/);
+const hexToBytes = h => new Uint8Array(h.match(/../g).map(b => parseInt(b, 16)));
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const out = document.getElementById("out");
+if (m) { document.getElementById("intent").textContent = m[1].toLowerCase(); document.getElementById("sign").disabled = false; }
+document.getElementById("sign").onclick = async () => {
+  try {
+    out.textContent = "Waiting for the passkey…";
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: hexToBytes(m[1]), rpId: location.hostname, userVerification: "required", timeout: 120000
+    } });
+    const r = a.response;
+    out.textContent = JSON.stringify({
+      id: b64u(a.rawId), authenticatorData: b64u(r.authenticatorData),
+      clientDataJSON: b64u(r.clientDataJSON), signature: b64u(r.signature)
+    }, null, 1);
+    document.getElementById("copy").disabled = false;
+  } catch (e) { out.textContent = "Approval failed: " + e; }
+};
+document.getElementById("copy").onclick = async () => {
+  await navigator.clipboard.writeText(out.textContent);
+  document.getElementById("copy").textContent = "Copied";
+};
+</script>
+</body>
+</html>
