@@ -153,7 +153,7 @@ Each wallet published its script once as a reference script; the fees include th
 - voted Abstain on an InfoAction ([c15c7f34…](https://preprod.cardanoscan.io/transaction/c15c7f34a7397fefbec1abb04bfae8ecbae8ed3dff78c2b31c95d036ff61e41e), 0.903);
 - retired the DRep and deregistered while spending from the wallet ([976b7f46…](https://preprod.cardanoscan.io/transaction/976b7f46ab24a968100c828d65133ae626ba504ba5d92adaed1027c2cd7cee43), 0.913).
 
-The Falcon wallet's v2 did the same cycle in three transactions of 0.95–0.97 ADA each ([cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet#v2-on-preprod)), and the passkey wallet's v2 in three of 0.66–0.69 ADA ([cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet#v2-on-preprod); not post-quantum).
+The Falcon wallet's v2 did the same cycle in three transactions of 0.95–0.97 ADA each ([cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet#v2-on-preprod)), and the passkey wallet's v2 in three of 0.66–0.69 ADA ([cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet#v2-on-preprod); not post-quantum). The LMS wallet's v2 did it in three of 0.49–0.52 ADA ([cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet#v2-stake-drep-and-votes)). Because an LMS leaf signs once, each of those transactions also spends the wallet's index UTxO and moves the stored leaf index up.
 
 A post-quantum DRep key protects that DRep's votes; delegators' own stake keys still decide where voting power points.
 
@@ -161,7 +161,7 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 
 - **Unaudited, and not on mainnet.** Except for the SLH-DSA verifier, which had its own audit, nothing here has been audited. Each repository has unit tests and judge cases, including tampering and edge cases, and every wallet has made real spends on preprod.
 - **One run each.** The preprod fees come from one run per wallet. Execution varies by a few percent with the signature, and a fee depends on what else a transaction carries.
-- **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed; the SLH-DSA wallet's v2 avoids one by being its own stake credential.
+- **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed; each wallet's v2 avoids one by being its own stake credential.
 - **What a signature covers.** The wallets sign input references and outputs; each wallet's v2 also signs the fee, validity range, certificates, withdrawals and votes. Collateral, metadata and the transaction id stay unsigned. So a pending spend can be rebuilt under another transaction id, which was shown on preprod. In v1 the rebuilt spend can also drop the signer's TTL.
 - **Falcon's variant.** The cheaper Falcon wallet uses ETHFALCON's hash, not the standard one.
 
@@ -170,7 +170,7 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 | Repository | What it is |
 |---|---|
 | [cardano-pq-vault](https://github.com/cardanochest/cardano-pq-vault) | WOTS+C vault: one-time keys, 0.087 ADA per spend |
-| [cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet) | LMS (RFC 8554) wallet, reusable address, 1,024 spends per key, leaf index kept on chain, 0.097 ADA execution per spend |
+| [cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet) | LMS (RFC 8554) wallet, reusable address, 1,024 spends per key, leaf index kept on chain, 0.097 ADA execution per spend; v2 is also its own stake and DRep credential |
 | [cardano-slh-dsa-wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend; v2 is also its own stake and DRep credential |
 | [cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; v2 is also its own stake and DRep credential; Plutus Data encoder for computing messages |
 | [cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.365 ADA per spend with half-size verification, checked with a real Touch ID passkey; v2 is also its own stake and DRep credential |

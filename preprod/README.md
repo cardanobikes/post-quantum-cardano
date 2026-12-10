@@ -116,6 +116,22 @@ python3 cw2.py stake-setup slh2 <tip slot>
 python3 cw2.py stake-withdraw slh2 <lovelace> <tip slot> submit
 ```
 
+### 10 December: the LMS wallet's v2
+
+`lms2.py` ran [cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet#v2-stake-drep-and-votes)'s v2 on preprod: setup (mint, index UTxO, reference script, deposit), then three transactions with leaves 0, 1 and 2 of one LMS key. The first registers the stake credential, delegates it to a pool, registers it as a DRep and delegates its votes to it. The second withdraws 0 and votes. The third spends the deposit, retires the DRep and deregisters. Each spends the wallet's index UTxO, because an LMS leaf may sign once and the index has to move. The other runs defer to that spend. Fees 0.49–0.52 ADA; blocks 5,513,071–075. The record is `2026-12-10-v2.json` in cardano-lms-wallet's preprod folder.
+
+Every leaf is written to `live2-lms2.json` before it signs, and a leaf is never asked to sign twice. So there's no fee bump on an over-budget signature here: the budget is declared with room instead (0.75B / 1.4M against 0.55–0.58B used). `lms2.py dry <tip>` runs the same three on the ledger's evaluator with a throwaway key.
+
+```
+python3 lms2.py setup <tip slot>
+```
+```
+python3 lms2.py dry <tip slot>
+```
+```
+python3 lms2.py live <tip slot>
+```
+
 ## License
 
 Apache-2.0, like the wallet repositories. The article around this folder is CC BY 4.0.

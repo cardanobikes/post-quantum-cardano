@@ -185,7 +185,7 @@ def build(out, plan, sig_red, ex, fee):
     signer ('spend', i) / ('cert', i) / ('wdrl', i) / ('vote', i), validity (slot or None).
     The signer's redeemer is sig_red with budget ex; every other wallet purpose defers."""
     defer = os.path.join(WORK, "v2.defer.cbor")
-    open(defer, "wb").write(encode(cw.DELEGATE if KINDS[NAME]["key"] in ("passkey", "touchid") else b""))
+    open(defer, "wb").write(encode(cw.DELEGATE if KINDS[NAME]["key"] in ("passkey", "touchid", "lms") else b""))
     def red(kind, i): return (sig_red, ex) if plan["signer"] == (kind, i) else (defer, defer_ex())
     ref = plan["ref"]
     args = ["transaction", "build-raw"]
@@ -209,7 +209,8 @@ def build(out, plan, sig_red, ex, fee):
     ct, cv, ca = plan["collateral"]
     args += ["--tx-in-collateral", ct, "--tx-total-collateral", "5000000", "--tx-out-return-collateral", f"{ca}+{cv - 5_000_000}"]
     outs = plan["outputs"](fee)
-    for a, v in outs: args += ["--tx-out", f"{a}+{v}"]
+    for o in outs:
+        args += ["--tx-out", f"{o[0]}+{o[1]}"] + (["--tx-out-inline-datum-cbor-file", o[2]] if len(o) > 2 else [])
     if plan.get("validity"): args += ["--invalid-hereafter", str(plan["validity"])]
     args += ["--fee", fee, "--protocol-params-file", PP, "--out-file", out]
     cli(*args)
