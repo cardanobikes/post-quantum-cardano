@@ -3,7 +3,8 @@
   "slh": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#0",
   "falcon": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#1",
   "falcon-shake": "ce73c50744f8d3c474cd3d8ae3cf04680e3dd039e5e748b732fb35e92c05d3f1#2",
-  "passkey": "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#0"
+  "passkey": "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#0",
+  "passkey-h": "04cac33829f6635ef95edc49e31852190b0477462d5c084e479c1aba70990eb5#0"
  },
  "collateral": [
   "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#1",
@@ -49,6 +50,16 @@
     "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016#9",
     50000000
    ]
+  ],
+  "passkey-h": [
+   [
+    "04cac33829f6635ef95edc49e31852190b0477462d5c084e479c1aba70990eb5#1",
+    100000000
+   ],
+   [
+    "04cac33829f6635ef95edc49e31852190b0477462d5c084e479c1aba70990eb5#2",
+    50000000
+   ]
   ]
  },
  "change": [
@@ -63,6 +74,10 @@
   "setup2": [
    "ab700168b53d0e9053b734e453908d2d53aa0116ab70fc426dd56f2fcd933016",
    348189
+  ],
+  "passkey-h": [
+   "04cac33829f6635ef95edc49e31852190b0477462d5c084e479c1aba70990eb5",
+   323813
   ]
  },
  "spends": {
@@ -277,6 +292,59 @@
     "648c6ba3be7b1db8324797fbcd6b3f69f3f8cd2fe12e7ece3f72e9ce0e31d28e#0",
     137982476
    ]
+  },
+  "passkey-h-pay": {
+   "wallet": "passkey-h",
+   "shape": "live-pay",
+   "intent": "1e5cffe2385115e70082ef63c4e5ddd6727e5896d247992594682aa68bf158e3",
+   "fee": 629449,
+   "size": 818,
+   "declared": [
+    1713248732,
+    4429364
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 1658291887,
+     "mem": 4286157,
+     "lovelace": 366875
+    }
+   ],
+   "txid": "b9102b563d88af3d0d5330ab1ac3c80db4c94f071dac01898bc1f30fb3fe624c",
+   "change": [
+    "b9102b563d88af3d0d5330ab1ac3c80db4c94f071dac01898bc1f30fb3fe624c#1",
+    89370551
+   ]
+  },
+  "passkey-h-consolidate": {
+   "wallet": "passkey-h",
+   "shape": "live-consolidate",
+   "intent": "0e95f1896838b664441064aaf360bb4a96f2f16c17e45ded821a39b3d0e62c3b",
+   "fee": 630630,
+   "size": 835,
+   "declared": [
+    1672494591,
+    4347810
+   ],
+   "error": null,
+   "inputs": [
+    {
+     "cpu": 1629080078,
+     "mem": 4234646,
+     "lovelace": 361796
+    },
+    {
+     "cpu": 19525774,
+     "mem": 45315,
+     "lovelace": 4023
+    }
+   ],
+   "txid": "b9abfe137eb587e62953deae08d17c15918f94017143a03bd3e02dd3c0f017ba",
+   "change": [
+    "b9abfe137eb587e62953deae08d17c15918f94017143a03bd3e02dd3c0f017ba#0",
+    138739921
+   ]
   }
  },
  "touchid": {
@@ -328,6 +396,12 @@
    "hash": "f8688ee735e8384f381efaa842a967ab289173483b99cf89edc215c9",
    "address": "addr_test1wrux3rh8xh5rsnecrma2ss4fv74j3ytnfqaennufahpptjgt7vvwj",
    "size": 3799
+  },
+  "passkey-h": {
+   "hash": "772386dd8002e9f8621fa4c873a54f72c98f3129828e9f0093720e6f",
+   "address": "addr_test1wpmj8pkasqpwn7rzr7jvsua9faevnre39xpga8cqjdequmc23klqu",
+   "size": 3504,
+   "note": "half-size P-256 check (cardano-passkey-wallet since 9 Dec, 15:00), software key"
   }
  },
  "network": "preprod (testnet magic 1)",

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The SLH-DSA wallet v2 on Cardano preprod: one post-quantum key for spending, stake and DRep.
+"""Wallet v2 on Cardano preprod: one post-quantum key for spending, stake and DRep.
 
-The v2 script (slh_dsa_wallet_v2.uplc, with the wallet's key applied) is the wallet's payment
-credential, stake credential and DRep credential. This harness builds transactions that register,
+Three wallets: slh2 (cardano-slh-dsa-wallet's v2), falcon2 (cardano-falcon-wallet's v2, ETHFALCON
+variant) and passkey2 (cardano-passkey-wallet's v2, with cw.py's software P-256 key). The v2 script, with the wallet's key applied, is the wallet's payment credential, stake
+credential and DRep credential. This harness builds transactions that register,
 delegate, withdraw, vote and deregister with it, signs the v2 intent, and checks every transaction
 with the ledger's own script evaluator before it's submitted.
 
@@ -11,12 +12,18 @@ signature, the ledger's evaluator runs it and fails, and its failure report carr
 ScriptContext the script saw. The intent is computed from that TxInfo, signed, and the
 transaction is rebuilt with the signature; only the redeemer changes, which the intent leaves out.
 
-  cw2.py script                     applies the key, writes scripts/slh2.{plutus,addr,stake,hash}
-  cw2.py dry                        every transaction shape on made-up UTxOs, through the evaluator
-  cw2.py live-build <tip slot>      the six live transactions, chained, each valid for two hours
+  cw2.py script [wallet]                 applies the key, writes scripts/<wallet>.{plutus,addr,stake,hash}
+  cw2.py dry [wallet]                    every transaction shape on made-up UTxOs, through the evaluator
+  cw2.py budget [wallet] [n]             the check's cost over n signatures, for the declared budget
+  cw2.py live-build <tip slot>           slh2: six live transactions, chained, each valid for two hours
+  cw2.py live-compact <wallet> <tip>     four: setup; register, delegate, DRep and vote delegation
+                                         in one; withdraw and vote in one; spend while retiring the
+                                         DRep and deregistering
 
-Setup and tools as for cw.py, which this imports; it uses the same SLH-DSA key (keys/slh.label) and
-reads the collateral and the funding key's change from live.json. live-build writes the signed
+The wallet defaults to slh2.
+
+Setup and tools as for cw.py, which this imports; it uses the same keys (keys/slh.label,
+keys/falcon.json) and reads the collateral and the funding key's change from live.json. live-build writes the signed
 transactions to signed/slh2-*.signed; submit them in order: setup, reg-deleg, drep, withdraw, vote,
 spend-dereg, each after the one before has confirmed. POOL and ACTION below are what the 9 December
 run used: pick a registered pool and a live governance action.
@@ -28,25 +35,70 @@ import cw
 from cw import (cli, run, encode, decode, Constr, Map, slh_sign, envelope, script_file, utxo_entry, fund_addr,
                 txid_of, PP, ERA, GENESIS, MAGIC, CLI, SCRIPTS, WORK, OUTBOX, SKEY, WALLETS)
 
-NAME = "slh2"
-DOMAIN = b"cardanochest/slh-dsa-wallet/v2"
-# The fee is signed, so the budget is declared before the signature exists. Over 40 signatures the
-# check took 1.89-2.13B steps (mean 2.01B, sd 64M) and 2.62-2.83M memory (mean 2.72M, sd 56K): this
-# budget covers about 99% of them. A signature that doesn't fit is redone with the fee 1 lovelace
-# higher, which changes the intent and so the signature.
-WALLETS[NAME] = dict(domain=DOMAIN, sig_len=7856, ex=(2_200_000_000, 2_900_000),
-                     program=os.path.join(cw.SLH_REPO, "onchain", "slh_dsa_wallet_v2.uplc"))
+SLH_REPO, FALCON_REPO = cw.SLH_REPO, cw.FALCON_REPO
+# The fee is signed, so the budget is declared before the signature exists. A signature that doesn't
+# fit is redone with the fee 1 lovelace higher, which changes the intent and so the signature.
+KINDS = {
+    # Over 40 signatures the check took 1.89-2.13B steps (mean 2.01B, sd 64M) and 2.62-2.83M memory
+    # (mean 2.72M, sd 56K): this budget covers about 99% of them.
+    "slh2": dict(domain=b"cardanochest/slh-dsa-wallet/v2", sig_len=7856, ex=(2_200_000_000, 2_900_000),
+                 program=os.path.join(SLH_REPO, "onchain", "slh_dsa_wallet_v2.uplc"), key="slh", ref_lovelace=20_000_000),
+    # Falcon's check barely varies with the signature (see `budget falcon2`).
+    "falcon2": dict(domain=b"cardanochest/falcon-wallet/v2", sig_len=2600, ex=(3_800_000_000, 5_350_000),
+                    program=os.path.join(FALCON_REPO, "onchain", "falcon_wallet_v2.uplc"), key="falcon",
+                    ref_lovelace=25_000_000),
+    # The passkey wallet's v2 (Aiken, half-size P-256 check). Its redeemer is an assertion, not bytes;
+    # runs that defer carry Delegate and cost more than the hand-written wallets' (18.8-35.1M steps).
+    # Over 30 signatures the check took 1.66-1.73B steps (sd 15M) and 4.32-4.48M memory (sd 37K).
+    "passkey2": dict(domain=b"cardanochest/passkey-wallet/v2", ex=(1_780_000_000, 4_600_000), key="passkey",
+                     ref_lovelace=20_000_000, defer_ex=(45_000_000, 130_000)),
+}
+NAME = DOMAIN = None
+def use(kind):
+    global NAME, DOMAIN
+    NAME, DOMAIN = kind, KINDS[kind]["domain"]
+    WALLETS[kind] = KINDS[kind]
+use("slh2")
+def wallet_pk():
+    k = KINDS[NAME]["key"]
+    if k == "slh": return slh_sign([])[0]
+    if k == "falcon": return cw.falcon_pk()
+    x, y = cw.passkey_software()[1]
+    return x.to_bytes(32, "big") + y.to_bytes(32, "big")
+def wallet_sign(msg):
+    """The redeemer of the run that checks: a signature, or a passkey assertion."""
+    k = KINDS[NAME]["key"]
+    if k == "slh": return slh_sign([msg])[1][0]
+    if k == "falcon": return cw.falcon_sign(msg, "keccak")
+    return cw.passkey_sign(msg)
+def placeholder_redeemer():
+    return cw.placeholder("passkey") if KINDS[NAME]["key"] == "passkey" else bytes(KINDS[NAME]["sig_len"])
+def defer_ex(): return KINDS[NAME].get("defer_ex", DEFER_EX)
+def tampered(red):
+    if isinstance(red, bytes): return red[:100] + bytes([red[100] ^ 1]) + red[101:]
+    a = list(red.fields[0].fields); sig = bytearray(a[2]); sig[40] ^= 1; a[2] = bytes(sig)
+    return Constr(0, [Constr(0, a)])
+
+def apply_script(pk):
+    if KINDS[NAME]["key"] != "passkey": return cw.apply_uplc(NAME, pk)
+    proj = cw.WALLETS["passkey"]["project"]
+    out = os.path.join(WORK, NAME + "-blueprint.json")
+    run([cw.AIKEN, "blueprint", "apply", "-i", "plutus.json", "-o", out, "-m", "wallet_v2", "-v", "wallet_v2",
+         cbor2.dumps(pk).hex()], cwd=proj)
+    bp = json.load(open(out))
+    return bytes.fromhex(next(v for v in bp["validators"] if v["title"] == "wallet_v2.wallet_v2.else")["compiledCode"])
 DEFER_EX = (20_000_000, 45_000)            # a run that defers: 6.8-13.2M steps, 18.5-31.6K memory measured
 SIGNED_FIELDS = [2, 3, 4, 5, 6, 7, 12, 13, 15]       # TxInfo fields after the input refs, in order
-STATE2 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live2.json")
+STATE2 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live2.json")      # the slh2 run
+def state_file(): return STATE2 if NAME == "slh2" else STATE2.replace("live2.json", f"live2-{NAME}.json")
 
 def p(*a): return os.path.join(SCRIPTS, NAME + "".join(a))
 
 # ---- the script ----------------------------------------------------------------------------------
 
 def make_script():
-    pk = slh_sign([])[0]
-    compiled = cw.apply_uplc(NAME, pk)
+    pk = wallet_pk()
+    compiled = apply_script(pk)
     json.dump(envelope(compiled), open(p(".plutus"), "w"), indent=1)
     cli("address", "build", "--payment-script-file", p(".plutus"), "--stake-script-file", p(".plutus"), *MAGIC,
         "--out-file", p(".addr"))
@@ -54,7 +106,7 @@ def make_script():
     h = run([CLI, "hash", "script", "--script-file", p(".plutus")]).strip()
     assert h == hashlib.blake2b(b"\x03" + compiled, digest_size=28).hexdigest()
     open(p(".hash"), "w").write(h)
-    print(f"pk {pk.hex()}\nscript {len(compiled)} B, hash {h}\naddress {open(p('.addr')).read().strip()}\n"
+    print(f"pk {pk.hex()[:64]}... ({len(pk)} B)\nscript {len(compiled)} B, hash {h}\naddress {open(p('.addr')).read().strip()}\n"
           f"stake {open(p('.stake')).read().strip()}")
 
 def info():
@@ -116,8 +168,9 @@ def build(out, plan, sig_red, ex, fee):
     votes [file], outputs [(address, lovelace)], collateral (txin, lovelace, return address), ref,
     signer ('spend', i) / ('cert', i) / ('wdrl', i) / ('vote', i), validity (slot or None).
     The signer's redeemer is sig_red with budget ex; every other wallet purpose defers."""
-    defer = os.path.join(WORK, "slh2.defer.cbor"); open(defer, "wb").write(encode(b""))
-    def red(kind, i): return (sig_red, ex) if plan["signer"] == (kind, i) else (defer, DEFER_EX)
+    defer = os.path.join(WORK, "v2.defer.cbor")
+    open(defer, "wb").write(encode(cw.DELEGATE if KINDS[NAME]["key"] == "passkey" else b""))
+    def red(kind, i): return (sig_red, ex) if plan["signer"] == (kind, i) else (defer, defer_ex())
     ref = plan["ref"]
     args = ["transaction", "build-raw"]
     for t in plan.get("key_ins", []): args += ["--tx-in", t]
@@ -155,7 +208,7 @@ def costs_of(stdout):
 
 def one_pass(stem, plan, utxo_file, ex, bump=0, tamper=False):
     """Fixes the fee for budget ex, reads the intent from the ledger, signs, rebuilds, evaluates."""
-    ph = stem + ".placeholder.cbor"; open(ph, "wb").write(encode(bytes(7856)))
+    ph = stem + ".placeholder.cbor"; open(ph, "wb").write(encode(placeholder_redeemer()))
     build(stem + ".draft", plan, ph, ex, 2_000_000)
     fee = min_fee(stem + ".draft") + bump
     build(stem + ".draft", plan, ph, ex, fee)
@@ -164,8 +217,8 @@ def one_pass(stem, plan, utxo_file, ex, bump=0, tamper=False):
     ctxs = contexts_from_failure(err)
     assert len(ctxs) == 1, f"{len(ctxs)} contexts in the failure report: {err[-1500:]}"
     msg = intent_v2(ctxs[0].fields[0])
-    sig = slh_sign([msg])[1][0]
-    if tamper: sig = bytes([sig[0] ^ 1]) + sig[1:]
+    sig = wallet_sign(msg)
+    if tamper: sig = tampered(sig)
     sr = stem + ".sig.cbor"; open(sr, "wb").write(encode(sig))
     build(stem + ".tx", plan, sr, ex, fee)
     assert min_fee(stem + ".tx") <= fee
@@ -174,11 +227,11 @@ def one_pass(stem, plan, utxo_file, ex, bump=0, tamper=False):
                size=len(json.load(open(stem + ".tx"))["cborHex"]) // 2, error=err[-2000:] if code else None)
     if not code:
         rep["costs"] = sorted(costs_of(out), key=lambda c: -c["cpu"])
-        assert all(c["cpu"] <= DEFER_EX[0] and c["mem"] <= DEFER_EX[1] for c in rep["costs"][1:]), rep["costs"]
+        assert all(c["cpu"] <= defer_ex()[0] and c["mem"] <= defer_ex()[1] for c in rep["costs"][1:]), rep["costs"]
     return rep
 
 def make_tx(tag, plan, utxo_file, tamper=False):
-    stem = os.path.join(WORK, f"slh2-{tag}")
+    stem = os.path.join(WORK, f"{NAME}-{tag}")
     ex = WALLETS[NAME]["ex"]
     for bump in range(20):
         rep = one_pass(stem, plan, utxo_file, ex, bump, tamper)
@@ -195,10 +248,10 @@ def dry():
     utxo = {f"{W}#0": utxo_entry(i["address"], 600_000_000), f"{W}#1": utxo_entry(i["address"], 50_000_000),
             f"{R}#0": utxo_entry(fund, 40_000_000, p(".plutus")), f"{C}#0": utxo_entry(fund, 20_000_000),
             f"{F}#0": utxo_entry(fund, 9_000_000_000)}
-    uf = os.path.join(WORK, "slh2-dry-utxo.json"); json.dump(utxo, open(uf, "w"), indent=1)
+    uf = os.path.join(WORK, f"{NAME}-dry-utxo.json"); json.dump(utxo, open(uf, "w"), indent=1)
     pool = "pool1qp2xfc2eml6ut7xvy20rlvc7vwxej0a5c07emt4v3nr3xju7rw0"
     action = "c079a664e1a82176391a1a6480bfc0c6c2ef0617c0af00f3938335e57f4932e1#0"
-    d = lambda n: os.path.join(WORK, f"slh2-dry-{n}")
+    d = lambda n: os.path.join(WORK, f"{NAME}-dry-{n}")
     col = (f"{C}#0", 20_000_000, fund)
     base = dict(ref=f"{R}#0", collateral=col)
     def from_fund(total, deposits):
@@ -226,7 +279,7 @@ def dry():
               + "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in rep["costs"]))
     rep = make_tx("dry-vote-tampered", plans["vote"], uf, tamper=True)
     print("vote, tampered signature:", "rejected" if rep["error"] else "ACCEPTED")
-    json.dump(reps, open(os.path.join(WORK, "slh2-dry.json"), "w"), indent=1)
+    json.dump(reps, open(os.path.join(WORK, f"{NAME}-dry.json"), "w"), indent=1)
 
 
 # ---- live on preprod ---------------------------------------------------------------------------
@@ -239,6 +292,7 @@ def live_build(tip_slot):
     setup (reference script, 100 tADA to the wallet), register + delegate to a pool, register a DRep +
     delegate the wallet's votes to it, withdraw zero, vote, then spend from the wallet while retiring
     the DRep and deregistering the stake credential. Each is valid for two hours from tip_slot."""
+    assert NAME == "slh2", "live-build is the slh2 run; use live-compact for the others"
     st = json.load(open(cw.STATE))
     fund, i = fund_addr(), info()
     col_in, col_val = st["collateral"]
@@ -280,15 +334,100 @@ def live_build(tip_slot):
     rec["txs"]["spend-dereg"] = rep
     rec["change"] = [f"{change[0]}", change[1]]
     rec["returned"] = [f"{rep['txid']}#0", wallet_in[1] + 502_000_000 - rep["fee"]]
-    json.dump(rec, open(STATE2, "w"), indent=1)
+    json.dump(rec, open(state_file(), "w"), indent=1)
     for tag, r in rec["txs"].items():
         print(f"{tag:12} {r['txid']}  fee {r['fee']:,}  size {r['size']:,}  "
               + "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in r["costs"]))
     print("setup", id0, fee0)
 
+
+def budget(n=20):
+    """The check's cost over n signatures (fresh intents: the fee steps by 1 lovelace), on the
+    withdrawal shape with made-up UTxOs. Run dry first, for its UTxO file."""
+    import statistics
+    i, fund = info(), fund_addr()
+    uf = os.path.join(WORK, f"{NAME}-dry-utxo.json")
+    R, C, F = "b2" * 32, "c3" * 32, "d4" * 32
+    plan = dict(ref=f"{R}#0", collateral=(f"{C}#0", 20_000_000, fund), key_ins=[f"{F}#0"], wdrls=[(i["stake"], 0)],
+                signer=("wdrl", 0), outputs=lambda f: [(fund, 9_000_000_000 - f)])
+    stem = os.path.join(WORK, f"{NAME}-budget")
+    ex = (9_000_000_000, 15_000_000)
+    ph = stem + ".ph.cbor"; open(ph, "wb").write(encode(placeholder_redeemer()))
+    cpus, mems = [], []
+    for k in range(n):
+        build(stem + ".draft", plan, ph, ex, 900_000 + k)
+        _, _, err = evaluate_raw(stem + ".draft", uf)
+        sig = wallet_sign(intent_v2(contexts_from_failure(err)[0].fields[0]))
+        sr = stem + ".sig.cbor"; open(sr, "wb").write(encode(sig))
+        build(stem + ".tx", plan, sr, ex, 900_000 + k)
+        code, out, err = evaluate_raw(stem + ".tx", uf)
+        assert code == 0, err[-500:]
+        c = costs_of(out)[0]; cpus.append(c["cpu"]); mems.append(c["mem"])
+    f = lambda v: f"min {min(v):,} max {max(v):,} mean {statistics.mean(v):,.0f} sd {statistics.stdev(v):,.0f}"
+    print(f"{NAME}, {n} signatures\n  cpu {f(cpus)}\n  mem {f(mems)}\n  declared {KINDS[NAME]['ex']}")
+
+def live_compact(tip_slot):
+    """Four transactions, chained through the funding key's change, all signed and evaluated here:
+    setup (reference script, 100 tADA to the wallet); register the stake credential, delegate it to a
+    pool, register the DRep and delegate the wallet's votes to it, in one transaction (certificate 0
+    checks, the other three defer); withdraw zero and vote, in one (the withdrawal checks, the vote
+    defers); spend from the wallet while retiring the DRep and deregistering (the spend checks)."""
+    st = json.load(open(cw.STATE))
+    fund, i = fund_addr(), info()
+    col_in, col_val = st["collateral"]
+    c_in, c_val = st["change"]
+    validity = tip_slot + 7200
+    ref_val = KINDS[NAME]["ref_lovelace"]
+    tx0, fee0, ch0 = cw.plain(f"{NAME}-setup", [(c_in, c_val)],
+                              [(fund, ref_val, p(".plutus")), (i["address"], 100_000_000, None)], fund)
+    _, id0 = cw.sign_out(tx0, f"{NAME}-setup")
+    ref, wallet_in, change = f"{id0}#0", (f"{id0}#1", 100_000_000), (f"{id0}#2", ch0)
+    rec = dict(script=i, setup=dict(txid=id0, fee=fee0), ref=ref, wallet_in=list(wallet_in), validity=validity,
+               pool=POOL, action=ACTION, txs={})
+    d = lambda n: os.path.join(WORK, f"{NAME}-live-{n}")
+    col = (col_in, col_val, fund)
+    def utxo(extra):
+        u = {ref: utxo_entry(fund, ref_val, p(".plutus")), col_in: utxo_entry(fund, col_val)}
+        u.update(extra)
+        uf = d("utxo.json"); json.dump(u, open(uf, "w"), indent=1); return uf
+    steps = [
+        ("certs", dict(certs=[cert("reg", d("reg.cert")), cert("deleg", d("deleg.cert"), POOL),
+                              cert("drep-reg", d("drep.cert")), cert("vote-deleg", d("vdeleg.cert"))],
+                       signer=("cert", 0)), 502_000_000),
+        ("withdraw-vote", dict(wdrls=[(i["stake"], 0)], votes=[vote_file(ACTION, d("abstain.vote"))],
+                               signer=("wdrl", 0)), 0),
+    ]
+    for tag, extra, deposit in steps:
+        cin, cval = change
+        plan = dict(ref=ref, collateral=col, key_ins=[cin], validity=validity,
+                    outputs=lambda fee, cval=cval, deposit=deposit: [(fund, cval - deposit - fee)], **extra)
+        rep = make_tx("live-" + tag, plan, utxo({cin: utxo_entry(fund, cval)}))
+        assert not rep["error"], rep["error"]
+        _, rep["txid"] = cw.sign_out(rep["tx"], f"{NAME}-{tag}")
+        rec["txs"][tag] = rep
+        change = (f"{rep['txid']}#0", cval - deposit - rep["fee"])
+    plan = dict(ref=ref, collateral=col, spends=[wallet_in[0]], validity=validity, signer=("spend", 0),
+                certs=[cert("drep-unreg", d("drep-unreg.cert")), cert("unreg", d("unreg.cert"))],
+                outputs=lambda fee: [(fund, wallet_in[1] + 502_000_000 - fee)])
+    rep = make_tx("live-spend-dereg", plan, utxo({wallet_in[0]: utxo_entry(i["address"], wallet_in[1])}))
+    assert not rep["error"], rep["error"]
+    _, rep["txid"] = cw.sign_out(rep["tx"], f"{NAME}-spend-dereg")
+    rec["txs"]["spend-dereg"] = rep
+    rec["change"] = [change[0], change[1]]
+    rec["returned"] = [f"{rep['txid']}#0", wallet_in[1] + 502_000_000 - rep["fee"]]
+    json.dump(rec, open(state_file(), "w"), indent=1)
+    for tag, r in rec["txs"].items():
+        print(f"{tag:14} {r['txid']}  fee {r['fee']:,} (+{r['bump']})  size {r['size']:,}  "
+              + "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in r["costs"]))
+    print("setup", id0, fee0)
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "script": make_script()
-    elif cmd == "dry": dry()
-    elif cmd == "live-build": live_build(int(sys.argv[2]))
+    if cmd == "live-build": live_build(int(sys.argv[2]))
+    elif cmd == "live-compact": use(sys.argv[2]); live_compact(int(sys.argv[3]))
+    elif cmd in ("script", "dry", "budget"):
+        if len(sys.argv) > 2: use(sys.argv[2])
+        if cmd == "script": make_script()
+        elif cmd == "dry": dry()
+        else: budget(int(sys.argv[3]) if len(sys.argv) > 3 else 20)
     else: print(__doc__)

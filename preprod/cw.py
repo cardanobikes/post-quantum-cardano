@@ -35,7 +35,7 @@ FALCON_REPO = repo("CARDANO_FALCON_WALLET", "cardano-falcon-wallet")
 SLH_REPO = repo("CARDANO_SLH_DSA_WALLET", "cardano-slh-dsa-wallet")
 PASSKEY_REPO = repo("CARDANO_PASSKEY_WALLET", "cardano-passkey-wallet")
 sys.path[:0] = [os.path.join(FALCON_REPO, "offchain"), os.path.join(FALCON_REPO, "tests"),
-                repo("ETHFALCON_PYTHONREF", "ETHFALCON/pythonref")]
+                repo("ETHFALCON_PYTHONREF", "ETHFALCON/pythonref"), os.path.join(PASSKEY_REPO, "gen")]
 from pdata import Constr, Map, encode, decode, intent
 from context import NONE, NO_DATUM, some, lovelace, out_ref
 
@@ -54,7 +54,9 @@ WALLETS = {
                    program=os.path.join(FALCON_REPO, "onchain", "falcon_wallet.uplc"), xof="keccak"),
     "falcon-shake": dict(domain=b"cardanochest/falcon-wallet/v1", sig_len=2600, ex=(7_600_000_000, 15_200_000),
                          program=os.path.join(FALCON_REPO, "onchain", "falcon_wallet_shake256.uplc"), xof="shake256"),
-    "passkey": dict(domain=b"cardanochest/passkey-wallet/v1", ex=(3_700_000_000, 9_300_000),
+    # The passkey wallet's half-size P-256 check (cardano-passkey-wallet since 9 Dec, 15:00). The first
+    # runs on 9 Dec used the full-size check, with s^-1 and G + Q hints and a (3.7B, 9.3M) budget.
+    "passkey": dict(domain=b"cardanochest/passkey-wallet/v1", ex=(1_950_000_000, 5_000_000),
                     project=PASSKEY_REPO),
 }
 DEFER_EX = (40_000_000, 90_000)          # a wallet input that defers to the first one
@@ -131,10 +133,12 @@ def passkey_software():
     return sk, (n.x, n.y)
 
 def authorize(auth, cdj, r, s, Q):
-    """WalletRedeemer.Authorize(Assertion { ... }) with the s^-1 and G + Q hints."""
-    gq = affine_add(P256_G, Q)
-    return Constr(0, [Constr(0, [auth, cdj, r.to_bytes(32, "big") + s.to_bytes(32, "big"),
-                                 pow(s, P256_N - 2, P256_N), gq[0], gq[1]])])
+    """WalletRedeemer.Authorize(Assertion { .. }) with the half-size verifier's hints."""
+    from p256_half import hints
+    e = int.from_bytes(hashlib.sha256(auth + hashlib.sha256(cdj).digest()).digest(), "big")
+    h = hints(Q[0], Q[1], e, r, s)
+    return Constr(0, [Constr(0, [auth, cdj, r.to_bytes(32, "big") + s.to_bytes(32, "big"), h["w"],
+                                 h["rx"], h["ry"], h["v1"], h["v2"], *h["inv"]])])
 DELEGATE = Constr(1, [])
 
 def passkey_sign(challenge):
@@ -157,13 +161,13 @@ def signature_redeemer(name, msg):
 
 def placeholder(name):
     """A redeemer the same size (or a few bytes bigger) as the real one, for fee estimates."""
-    if name == "passkey":
+    if name.startswith("passkey"):
         big = 2**256 - 1
         return Constr(0, [Constr(0, [bytes(37), bytes(len(passkey_sign(bytes(32)).fields[0].fields[1])),
-                                     bytes(64), big, big, big])])
+                                     bytes(64)] + [big] * 8)])
     return bytes(WALLETS[name]["sig_len"])
 
-def defer_redeemer(name): return DELEGATE if name == "passkey" else b""
+def defer_redeemer(name): return DELEGATE if name.startswith("passkey") else b""
 
 def tamper(name, red):
     if isinstance(red, bytes):
@@ -301,7 +305,7 @@ def spend(name, tag, wallet_ins, fixed_outputs, change_addr, collateral, ref, ut
     stem = os.path.join(WORK, f"{name}-{tag}")
     ins = sorted(wallet_ins, key=lambda t: (bytes.fromhex(t[0].split("#")[0]), int(t[0].split("#")[1])))
     total = sum(v for _, v in ins)
-    margin = fee_margin if fee_margin is not None else (300 if name == "passkey" else 0)
+    margin = fee_margin if fee_margin is not None else (300 if name.startswith("passkey") else 0)
     first_ex = w["ex"]
     defer_file = stem + ".defer.cbor"; open(defer_file, "wb").write(encode(defer_redeemer(name)))
     ph_file = stem + ".placeholder.cbor"; open(ph_file, "wb").write(encode(placeholder(name)))
@@ -432,7 +436,7 @@ def live_spend(name, shape):
 # ---- a spend approved with a real passkey (Touch ID) ------------------------------------------
 
 TOUCHID = "passkey-touchid"
-WALLETS[TOUCHID] = dict(domain=b"cardanochest/passkey-wallet/v1", ex=(3_900_000_000, 9_900_000), project=PASSKEY_REPO)
+WALLETS[TOUCHID] = dict(domain=b"cardanochest/passkey-wallet/v1", ex=(1_950_000_000, 5_000_000), project=PASSKEY_REPO)
 
 def touchid_setup(xy_hex):
     """The wallet script for the real passkey, then one transaction: its reference script and a deposit."""
@@ -460,7 +464,7 @@ def touchid_prepare():
     """Fixes the fee (sized for a long clientDataJSON) and the intent the passkey has to approve."""
     st = json.load(open(STATE)); stem = os.path.join(WORK, "touchid")
     big = 2**256 - 1
-    open(stem + ".placeholder.cbor", "wb").write(encode(Constr(0, [Constr(0, [bytes(37), bytes(320), bytes(64), big, big, big])])))
+    open(stem + ".placeholder.cbor", "wb").write(encode(Constr(0, [Constr(0, [bytes(37), bytes(320), bytes(64)] + [big] * 8)])))
     touchid_tx(stem + ".placeholder.cbor", 2_000_000, stem + ".draft")
     fee = min_fee(stem + ".draft", script_info(TOUCHID)["size"])
     touchid_tx(stem + ".placeholder.cbor", fee, stem + ".draft")

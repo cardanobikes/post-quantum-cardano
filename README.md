@@ -8,14 +8,15 @@ By Nate (cardanochest, BIKES stake pool). Research, code and measurements were d
 
 Cardano's wallets sign with Ed25519. A large enough quantum computer running Shor's algorithm could forge Ed25519 signatures, and with them, spend other people's ADA. No such computer exists yet. But NIST's draft transition plan (NIST IR 8547) proposes deprecating quantum-vulnerable signatures after 2030 and disallowing them after 2035.
 
-Changing Cardano's own signatures takes hard forks. Smart contracts, though, can already check post-quantum signatures, so ADA can be moved into a contract that only a post-quantum signature can unlock. I built and measured four such wallets:
+Changing Cardano's own signatures takes hard forks. Smart contracts, though, can already check post-quantum signatures, so ADA can be moved into a contract that only a post-quantum signature can unlock. I built and measured five such wallets:
 
 | Wallet | What protects it | Address | Fees per spend (preprod) |
 |---|---|---|---|
 | [Post-quantum vault](https://github.com/cardanochest/cardano-pq-vault) | Hash-based one-time keys (WOTS+C) | New one every spend | 0.38–0.39 ADA |
+| [LMS wallet](https://github.com/cardanochest/cardano-lms-wallet) | Hash-based LMS keys (RFC 8554), 1,024 spends per key, with the leaf index kept on chain | Reusable | 0.42–0.46 ADA |
 | [SLH-DSA wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA, NIST's final hash-based standard (FIPS 205) | Reusable | 0.89 ADA |
 | [Falcon wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512, lattice-based; its standard (FIPS 206) is still a draft | Reusable | 0.94 ADA |
-| [Passkey wallet](https://github.com/cardanochest/cardano-passkey-wallet) | A phone or laptop passkey (P-256). **Not** post-quantum | Reusable | 1.00 ADA |
+| [Passkey wallet](https://github.com/cardanochest/cardano-passkey-wallet) | A phone or laptop passkey (P-256). **Not** post-quantum | Reusable | 0.63 ADA |
 
 For comparison, an ordinary payment costs about 0.17 ADA. So a post-quantum wallet is affordable today for savings you rarely move, and expensive for everyday payments.
 
@@ -60,10 +61,11 @@ Every cost is execution fee as Cardano mainnet charges it: 0.0577 lovelace per m
 | Wallet | Execution per spend | CPU | Memory | Signature | Whole spend (preprod) |
 |---|---|---|---|---|---|
 | Vault, WOTS+C | 0.087 ADA | 0.40B (4%) | 1.0M (6%) | 2,080 B | 0.377–0.389 ADA |
+| LMS (H10, W4), index on chain | 0.097 ADA | 0.56B (6%) | 0.98M (6%) | 2,512 B | 0.424–0.457 ADA |
 | SLH-DSA-SHA2-128s | 0.303 ADA | 2.03B (20%) | 2.72M (16%) | 7,856 B | 0.886 ADA |
 | Falcon-512, ETHFALCON hash | 0.566 ADA | 3.70B (37%) | 5.18M (31%) | 2,600 B (packed) | 0.940 ADA |
 | Falcon-512, standard SHAKE256 | 1.327 ADA | 7.06B (71%) | 14.17M (86%) | 2,600 B (packed) | 1.730 ADA |
-| Passkey, P-256 | 0.732 ADA | 3.33B (33%) | 8.52M (52%) | WebAuthn assertion | 1.004 ADA |
+| Passkey, P-256 | 0.365 ADA | 1.65B (16%) | 4.26M (26%) | WebAuthn assertion | 0.629 ADA |
 
 ### Vault: one-time keys
 
@@ -72,6 +74,10 @@ Every cost is execution fee as Cardano mainnet charges it: 0.0577 lovelace per m
 The signature check is [aiken-wots-c](https://github.com/cardanochest/aiken-wots-c) (0.078 ADA at S = 640), a spike for improve.blue's proposed `aiken-wots-c` challenge. It uses LM-OTS framing (RFC 8554), which tweaks every hash step with its position. That defends against multi-target attacks across chain positions and keys, and costs about a third of the check. HarmonicLabs' vault, without the tweak and with classic checksum chains, checks for about 0.060 ADA on the same judge. It also keeps one stable address by holding its current key in a key UTxO marked by an NFT.
 
 Grinding costs the signer, not the chain: at S = 640 it expects about 1.4 million tries, a few seconds in plain Python and milliseconds in native code. "About one second on a laptop" corresponds to S ≈ 650–660.
+
+### LMS wallet: many spends per key, index on chain
+
+[cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet) uses LMS (RFC 8554, NIST SP 800-208) with 1,024 leaves per key. LMS is stateful: a leaf must never sign twice. The wallet keeps the next leaf index in a datum on chain, so a leaf below it is dead whatever the signer's own records say, and any spend that lands cancels the wallet's other outstanding signatures. A spend can also name a new key, signed by the old one. The signature check is cardanochest's record from improve.blue's `aiken-lms` challenge, unchanged. Because the cost of a check is known before signing, the wallet grinds the fee one lovelace at a time for a short hash walk, which brought a spend to 0.424–0.426 ADA on preprod.
 
 ### SLH-DSA wallet: a final NIST standard
 
@@ -83,15 +89,15 @@ Grinding costs the signer, not the chain: at S = 640 it expects about 1.4 millio
 
 ### Passkey wallet: not post-quantum, but the same lesson
 
-[cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) lets a passkey (Face ID, Touch ID, Windows Hello or a security key) control a script wallet. It checks a full WebAuthn assertion: the challenge must be the transaction's intent, the user must be verified, and the P-256 signature must be valid. A real Touch ID assertion from Chrome on macOS passed, at 0.739 ADA.
+[cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) lets a passkey (Face ID, Touch ID, Windows Hello or a security key) control a script wallet. It checks a full WebAuthn assertion: the challenge must be the transaction's intent, the user must be verified, and the P-256 signature must be valid. A real Touch ID assertion from Chrome on macOS passed, at 0.373 ADA.
 
-P-256 isn't post-quantum. It's here because it shows the same gap: Plutus has no P-256 builtin. Passing the two modular inverses in as hints, each checked with one multiplication, makes plain Aiken (0.724 ADA) cheaper than hand-written UPLC (0.744 ADA). Even so, that's about 200 times the cost of the existing secp256k1 builtin.
+P-256 isn't post-quantum. It's here because it shows the same gap: Plutus has no P-256 builtin. Passing the modular inverses in as hints, each checked with one multiplication, makes plain Aiken (0.724 ADA) cheaper than hand-written UPLC (0.744 ADA). Half-size scalars (Antipa et al., SAC 2005: the wallet supplies the signature's point and a short pair of multipliers, so the script does 128 doublings instead of 256) halve that to 0.353 ADA. Even so, that's about 100 times the cost of the existing secp256k1 builtin.
 
 ## What builtins would change
 
 - **CIP-0206 (ML-DSA and SLH-DSA builtins)**, by Quantova, status Proposed. It turns the SLH-DSA wallet's 0.30 ADA check into a builtin call. It also makes ML-DSA possible at all. In a script, ML-DSA-44 needs about 99 Keccak-f[1600] permutations of SHAKE hashing. At about 0.084 ADA each, at most 16 fit in a transaction's memory.
 - **A Keccak-f[1600] builtin** ([plutus-keccak-builtin](https://github.com/cardanochest/plutus-keccak-builtin), a draft proposal). It would make the SHAKE-based schemes affordable in scripts, standard Falcon included, without a new builtin per scheme.
-- **A secp256r1 builtin** ([plutus-secp256r1](https://github.com/cardanochest/plutus-secp256r1), a draft proposal following Ethereum's EIP-7951). A passkey spend would drop from about 1 ADA to about 0.25 ADA. It would also free the half of a transaction's memory that one passkey check takes now, so a passkey wallet could sit next to other scripts.
+- **A secp256r1 builtin** ([plutus-secp256r1](https://github.com/cardanochest/plutus-secp256r1), a draft proposal following Ethereum's EIP-7951). A passkey spend would drop from about 0.63 ADA to about 0.25 ADA. It would also free the quarter of a transaction's memory that one passkey check takes now, so a passkey wallet could sit next to other scripts.
 
 ## The base layer: block headers
 
@@ -121,15 +127,20 @@ On 9 December 2026 every wallet made real spends on Cardano's preprod testnet, f
 |---|---|---|---|
 | Vault | Two deposits swept to the next key | [4384f096…](https://preprod.cardanoscan.io/transaction/4384f0964c10f27198df220b88ebe0cec34f0d17a5ce65c3babc600c823bbf43) | 0.389 ADA |
 | Vault | The next key's deposit closed out to a classical address | [50987982…](https://preprod.cardanoscan.io/transaction/509879825d15e9c9e54abc8815f146ae5abf67cee844bce738c82e4162654c9a) | 0.377 ADA |
+| LMS | Pay from the index UTxO and two deposits | [81622dc2…](https://preprod.cardanoscan.io/transaction/81622dc2d8c82f4d24885f439b7948c8bfd24d819a8228edb8d381ad91a346f7) | 0.457 ADA |
+| LMS | Reuse: same address and key, next leaf (fee ground for a short hash walk) | [21170258…](https://preprod.cardanoscan.io/transaction/21170258114f17c579710ba6afe675b2e7c4930d94f49215e529e358d2c269ca) | 0.426 ADA |
+| LMS | Move to a new key, signed by the old one | [990f4ffc…](https://preprod.cardanoscan.io/transaction/990f4ffc41d31feee347f1b1fe74259ec54b0418f984457c8fe7097c001cd890) | 0.424 ADA |
 | SLH-DSA | Pay, change back to the same address | [e7479a15…](https://preprod.cardanoscan.io/transaction/e7479a15ac3ce0909e20a063294439ef6f92340f82a9f081b9121f236c853b57) | 0.886 ADA |
 | SLH-DSA | Merge the change with a second deposit: the same key signs again | [d30b7c7a…](https://preprod.cardanoscan.io/transaction/d30b7c7ae2120e3786727b4a92a5f21a1ffb84b58a13a038b7393e951b42a774) | 0.893 ADA |
 | Falcon, ETHFALCON | Pay | [db4e6634…](https://preprod.cardanoscan.io/transaction/db4e663469570cd117b8c937d55046a79eae0fd3a2944085a27673a8078389bd) | 0.940 ADA |
 | Falcon, ETHFALCON | Merge | [c0c5079d…](https://preprod.cardanoscan.io/transaction/c0c5079d3731d9000a6afa0ec2ed0940cb6d01ce6607b8f90480a80942303200) | 0.946 ADA |
 | Falcon, SHAKE256 | Pay | [6e0e2fc3…](https://preprod.cardanoscan.io/transaction/6e0e2fc3dc5abdc1d8a105cc5918ce265079066d025e62500da62c2fc2095fbc) | 1.730 ADA |
 | Falcon, SHAKE256 | Merge | [5722006d…](https://preprod.cardanoscan.io/transaction/5722006d911652d8b472c2068c1874e1944ba732fc8a179dfc77d9e61754d304) | 1.742 ADA |
-| Passkey | Pay, **approved with Touch ID** in Chrome on macOS | [e17c221d…](https://preprod.cardanoscan.io/transaction/e17c221d5b30423bf7e3312183f0afa21e04da4a4b3dbfaddc80567eb2143060) | 1.107 ADA |
-| Passkey | Pay, software P-256 key | [7ddec311…](https://preprod.cardanoscan.io/transaction/7ddec31140baff4ff5bb1bc209337657b5df7c4f67e4443d4f894f24ba626ceb) | 1.004 ADA |
-| Passkey | Merge, software key | [648c6ba3…](https://preprod.cardanoscan.io/transaction/648c6ba3be7b1db8324797fbcd6b3f69f3f8cd2fe12e7ece3f72e9ce0e31d28e) | 1.014 ADA |
+| Passkey, half-size check | Pay, software P-256 key | [b9102b56…](https://preprod.cardanoscan.io/transaction/b9102b563d88af3d0d5330ab1ac3c80db4c94f071dac01898bc1f30fb3fe624c) | 0.629 ADA |
+| Passkey, half-size check | Merge, software key | [b9abfe13…](https://preprod.cardanoscan.io/transaction/b9abfe137eb587e62953deae08d17c15918f94017143a03bd3e02dd3c0f017ba) | 0.631 ADA |
+| Passkey, first version | Pay, **approved with Touch ID** in Chrome on macOS | [e17c221d…](https://preprod.cardanoscan.io/transaction/e17c221d5b30423bf7e3312183f0afa21e04da4a4b3dbfaddc80567eb2143060) | 1.107 ADA |
+| Passkey, first version | Pay, software P-256 key | [7ddec311…](https://preprod.cardanoscan.io/transaction/7ddec31140baff4ff5bb1bc209337657b5df7c4f67e4443d4f894f24ba626ceb) | 1.004 ADA |
+| Passkey, first version | Merge, software key | [648c6ba3…](https://preprod.cardanoscan.io/transaction/648c6ba3be7b1db8324797fbcd6b3f69f3f8cd2fe12e7ece3f72e9ce0e31d28e) | 1.014 ADA |
 
 Each wallet published its script once as a reference script; the fees include the reference-script fee. Second runs of the SLH-DSA and Falcon wallets, each with its own keys and tooling, also landed: Falcon ETHFALCON ([06bd6270…](https://preprod.cardanoscan.io/transaction/06bd6270642850a1616ebb1889a9fd405cdb97f344e5cd8ee0f78d585715e99a), [8701a841…](https://preprod.cardanoscan.io/transaction/8701a841b59a7091be41095b9e8aabcb59933f59cd89bda23c52a5482e58739f)), Falcon SHAKE256 ([a3734f4b…](https://preprod.cardanoscan.io/transaction/a3734f4bfc435af3085142cdf6fcec64a98694878fd8265d1df981870956f720), [d310f6cb…](https://preprod.cardanoscan.io/transaction/d310f6cb936134bcd957c7861951f3314e6acd72aecf3f0870ab25386103bfa5)) and SLH-DSA ([ccfc8d5d…](https://preprod.cardanoscan.io/transaction/ccfc8d5d6a6a68399fd60e5a97f6c81c51263c4cb4ed042eaa99385af09edaf3), [71872c8f…](https://preprod.cardanoscan.io/transaction/71872c8f3027210188834565030f3d8c484c0de9a17fe3b8e4d0900083c88a01)). The Touch ID spend paid a little more than the software key's: its fee and budget had to be fixed before the passkey signed, so they carry a margin. [preprod/](preprod/) has the harness for the SLH-DSA, Falcon and passkey runs, the approval page, and a record of the run.
 
@@ -140,6 +151,8 @@ Each wallet published its script once as a reference script; the fees include th
 - voted Abstain on an InfoAction ([c15c7f34…](https://preprod.cardanoscan.io/transaction/c15c7f34a7397fefbec1abb04bfae8ecbae8ed3dff78c2b31c95d036ff61e41e), 0.903);
 - retired the DRep and deregistered while spending from the wallet ([976b7f46…](https://preprod.cardanoscan.io/transaction/976b7f46ab24a968100c828d65133ae626ba504ba5d92adaed1027c2cd7cee43), 0.913).
 
+The Falcon wallet's v2 did the same cycle in three transactions of 0.95–0.97 ADA each ([cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet#v2-on-preprod)), and the passkey wallet's v2 in three of 0.66–0.69 ADA ([cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet#v2-on-preprod); not post-quantum).
+
 A post-quantum DRep key protects that DRep's votes; delegators' own stake keys still decide where voting power points.
 
 ## Limits
@@ -147,7 +160,7 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 - **Unaudited, and not on mainnet.** Except for the SLH-DSA verifier, which had its own audit, nothing here has been audited. Each repository has unit tests and judge cases, including tampering and edge cases, and every wallet has made real spends on preprod.
 - **One run each.** The preprod fees come from one run per wallet. Execution varies by a few percent with the signature, and a fee depends on what else a transaction carries.
 - **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed; the SLH-DSA wallet's v2 avoids one by being its own stake credential.
-- **What a signature covers.** The wallets sign input references and outputs; v2 also signs the fee, validity range, certificates, withdrawals and votes. Collateral, metadata and the transaction id stay unsigned. So a pending spend can be rebuilt under another transaction id, which was shown on preprod. In v1 the rebuilt spend can also drop the signer's TTL.
+- **What a signature covers.** The wallets sign input references and outputs; each wallet's v2 also signs the fee, validity range, certificates, withdrawals and votes. Collateral, metadata and the transaction id stay unsigned. So a pending spend can be rebuilt under another transaction id, which was shown on preprod. In v1 the rebuilt spend can also drop the signer's TTL.
 - **Falcon's variant.** The cheaper Falcon wallet uses ETHFALCON's hash, not the standard one.
 
 ## Repositories
@@ -155,9 +168,10 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 | Repository | What it is |
 |---|---|
 | [cardano-pq-vault](https://github.com/cardanochest/cardano-pq-vault) | WOTS+C vault: one-time keys, 0.087 ADA per spend |
+| [cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet) | LMS (RFC 8554) wallet, reusable address, 1,024 spends per key, leaf index kept on chain, 0.097 ADA execution per spend |
 | [cardano-slh-dsa-wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend; v2 is also its own stake and DRep credential |
-| [cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; Plutus Data encoder for computing messages |
-| [cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.732 ADA per spend, checked with a real Touch ID passkey |
+| [cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; v2 is also its own stake and DRep credential; Plutus Data encoder for computing messages |
+| [cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.365 ADA per spend with half-size verification, checked with a real Touch ID passkey; v2 is also its own stake and DRep credential |
 | [aiken-wots-c](https://github.com/cardanochest/aiken-wots-c) | WOTS+C signature check in Aiken, 0.078 ADA |
 | [plutus-falcon](https://github.com/cardanochest/plutus-falcon) | Falcon-512 checks in hand-written UPLC, 0.560 and 1.32 ADA |
 | [plutus-keccak-builtin](https://github.com/cardanochest/plutus-keccak-builtin) | Draft proposal: a Keccak-f[1600] builtin |
@@ -174,8 +188,8 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 - **Ryun1 and improve.blue:** the challenges, `uplc-judge` and its pinned cost model, and the proposed `aiken-wots-c` and `kes-pq-header` challenges.
 - **ZKNox (Renaud Dubois, Simon Masson and team)** and the **EIP-8052 authors** (Renaud Dubois, Simon Masson, Antonio Sanso, Marius van der Wijden, Kevaundray Wedderburn, Zhenfei Zhang, Nicolas Consigny): ETHFALCON and the Keccak-PRNG hash-to-point. **Thomas Prest:** the original falcon.py.
 - **The Falcon team** (Fouque, Hoffstein, Kirchner, Lyubashevsky, Pornin, Prest, Ricosset, Seiler, Whyte, Zhang). **The SPHINCS+ team** (Aumasson, Bernstein, Beullens, Dobraunig, Eichlseder, Fluhrer, Gazdag, Hülsing, Kampanakis, Kölbl, Lange, Lauridsen, Mendel, Niederhagen, Rechberger, Rijneveld, Schwabe, Westerbaan). **NIST:** FIPS 204, FIPS 205, the FIPS 206 draft and NIST IR 8547.
-- **WOTS+C:** Hülsing, Kudinov, Ronen and Yogev. **RFC 8554 (LMS):** McGrew, Curcio and Fluhrer.
-- **EIP-7951** (Carl Beekhuizen, Ulaş Erdoğan, Doğan Alpaslan) and the **W3C WebAuthn** specification.
+- **WOTS+C:** Hülsing, Kudinov, Ronen and Yogev. **RFC 8554 (LMS):** McGrew, Curcio and Fluhrer. **NIST SP 800-208.** **QRL:** the protocol-level one-time-signature index, precedent for keeping the LMS index on chain.
+- **EIP-7951** (Carl Beekhuizen, Ulaş Erdoğan, Doğan Alpaslan) and the **W3C WebAuthn** specification. **Adrian Antipa, Daniel Brown, Robert Gallant, Rob Lambert, René Struik and Scott Vanstone:** accelerated (half-size) ECDSA verification, SAC 2005.
 - **IntersectMBO:** cardano-base's KES implementations. **CIP-0101** (Sergei Patrikeev, Iñigo Querejeta-Azurmendi, Michael Peyton Jones) and **CIP-0122/0123** (Koz Ross): the `keccak_256` and bitwise builtins these checks use.
 - **Aiken**, **RustCrypto** (`slh-dsa`, `ml-dsa`), **Thomas Pornin**'s `fn-dsa`, **ed25519-dalek**, **PyCA cryptography** and **pycryptodome:** the tools.
 - **The Cardano Developer Portal**, on signature domain separation, and **CertiK**, on binding passkey challenges to transactions.

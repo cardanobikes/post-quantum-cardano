@@ -10,6 +10,8 @@
 4. Run the finished transaction through the ledger's own script evaluator (`transaction calculate-plutus-script-cost offline`) with live preprod parameters, then set the signed input's budget to 3% over what it used and repeat steps 2 to 4 once. A tampered signature fails at this step.
 5. Witness the collateral input with the classical funding key, and submit.
 
+The passkey wallet's half-size check (cardano-passkey-wallet since 9 Dec, 15:00) ran as `passkey-h`, with the software key: pay and merge, recorded in `2026-12-09.json` too. `cw.py` now builds the half-size assertion hints; the first passkey runs used the full-size check.
+
 The passkey spend that Touch ID approved differs at step 3: the intent goes to the passkey as a WebAuthn challenge, through `passkey-sign.html` served from localhost, and the assertion comes back as JSON. Its fee and budget have to be fixed before the passkey signs, so they carry a margin.
 
 ## Use
@@ -56,9 +58,9 @@ Serve this folder on localhost, open `passkey-sign.html#c=<intent>`, approve, sa
 python3 cw.py touchid-finish assertion.json
 ```
 
-## SLH-DSA wallet v2: stake, DRep and votes
+## Wallet v2: stake, DRep and votes
 
-`cw2.py` built, checked and signed the six transactions of the [v2 run](https://github.com/cardanochest/cardano-slh-dsa-wallet#v2-on-preprod) on 9 December 2026. `2026-12-09-v2.json` is its record. No keys are in it.
+`cw2.py` built, checked and signed the v2 runs on 9 December 2026: six transactions for the [SLH-DSA wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet#v2-on-preprod) (`2026-12-09-v2.json`) three for the [Falcon wallet](https://github.com/cardanochest/cardano-falcon-wallet#v2-on-preprod) (`2026-12-09-falcon2.json`, `live-compact falcon2`) and three for the [passkey wallet](https://github.com/cardanochest/cardano-passkey-wallet#v2-on-preprod) (`2026-12-09-passkey2.json`, `live-compact passkey2`). No keys are in the records.
 
 The v2 intent covers fields that are awkward to rebuild by hand: the validity range in POSIX time, and certificates and votes in their Plutus encoding. So `cw2.py` lets the ledger produce them:
 
@@ -75,6 +77,18 @@ python3 cw2.py dry
 ```
 ```
 python3 cw2.py live-build <tip slot>
+```
+```
+python3 cw2.py dry falcon2
+```
+```
+python3 cw2.py budget falcon2 20
+```
+```
+python3 cw2.py live-compact falcon2 <tip slot>
+```
+```
+python3 cw2.py live-compact passkey2 <tip slot>
 ```
 
 `dry` also checks a tampered signature, which is rejected.

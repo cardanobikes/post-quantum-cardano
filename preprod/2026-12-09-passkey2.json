@@ -1,0 +1,113 @@
+{
+ "wallet": "passkey2: cardano-passkey-wallet v2 (half-size P-256 check, software key), payment, stake and DRep credential",
+ "script": {
+  "hash": "5d0b777ca3f56e71032f192d1818138ef6deb8e3879dfa7ef79aca7a",
+  "size": 3823,
+  "address": "addr_test1xpwskamu506kuugr9uvj6xqczw80dh4cuwrem7n777dv57japdmhegl4decsxtce95vpsyuw7m0t3cu8nha8aau6efaq5e0dq4",
+  "stake_address": "stake_test17pwskamu506kuugr9uvj6xqczw80dh4cuwrem7n777dv57slyhd77",
+  "drep": "drep1ydwskamu506kuugr9uvj6xqczw80dh4cuwrem7n777dv57s9l350t"
+ },
+ "domain": "cardanochest/passkey-wallet/v2",
+ "intent": "blake2b_256(domain || serialiseData([input refs, outputs, fee, mint, certificates, withdrawals, validity range, votes, proposals, treasury donation])), approved as the WebAuthn challenge",
+ "declared_budget": {
+  "signing_run": [
+   1780000000,
+   4600000
+  ],
+  "deferring_run": [
+   45000000,
+   130000
+  ]
+ },
+ "pool": "pool1qp2xfc2eml6ut7xvy20rlvc7vwxej0a5c07emt4v3nr3xju7rw0",
+ "governance_action": "c079a664e1a82176391a1a6480bfc0c6c2ef0617c0af00f3938335e57f4932e1#0",
+ "vote": "Abstain",
+ "validity_upper_slot": 141191692,
+ "reference_script": "19bbfd7fc598cc9a41d2abe13afddcc4af77aa81fe67b1d86e512470bcfceef2#0",
+ "setup": {
+  "txid": "19bbfd7fc598cc9a41d2abe13afddcc4af77aa81fe67b1d86e512470bcfceef2",
+  "fee": 337453,
+  "block": 5511016
+ },
+ "transactions": {
+  "certs": {
+   "txid": "cd0df666cb5cf662a1c22b45c21dc21e1ff92b1e8347b5f9c8f375bd80b71f8c",
+   "block": 5511017,
+   "fee": 691433,
+   "fee_bump": 0,
+   "checked_by": "certifying (certificate 0)",
+   "intent": "d83848f5c4e1ae4ad994c731dd7aa7b5c1c4fb623ec23debf33fad28559098d6",
+   "runs": [
+    {
+     "cpu": 1718318470,
+     "mem": 4410518,
+     "lovelace": 378378
+    },
+    {
+     "cpu": 35125822,
+     "mem": 102657,
+     "lovelace": 8456
+    },
+    {
+     "cpu": 35125822,
+     "mem": 102657,
+     "lovelace": 8456
+    },
+    {
+     "cpu": 35125822,
+     "mem": 102657,
+     "lovelace": 8456
+    }
+   ]
+  },
+  "withdraw-vote": {
+   "txid": "ed2efd14c3a8aa482fc521dee78606db90ffd826ec0ff3e893a2c79bde23e942",
+   "block": 5511018,
+   "fee": 663694,
+   "fee_bump": 0,
+   "checked_by": "rewarding (withdrawal)",
+   "intent": "68df727b7d72916ff694c4b8b1fe96c4f3d960017fbc8d2b9161f480ead68cb2",
+   "runs": [
+    {
+     "cpu": 1709783076,
+     "mem": 4416180,
+     "lovelace": 378089
+    },
+    {
+     "cpu": 30643212,
+     "mem": 92828,
+     "lovelace": 7566
+    }
+   ]
+  },
+  "spend-dereg": {
+   "txid": "e4b35e5525cc2b187c6ff20ff79d075c8ae32a69c1fd785599ddad6496b763db",
+   "block": 5511019,
+   "fee": 673955,
+   "fee_bump": 0,
+   "checked_by": "spending (wallet input)",
+   "intent": "5c9ff8ba524d3d6832c2ad8018a68012ccec44dd708d8bbdb2a063988bb213df",
+   "runs": [
+    {
+     "cpu": 1705391527,
+     "mem": 4404873,
+     "lovelace": 377120
+    },
+    {
+     "cpu": 18769187,
+     "mem": 57228,
+     "lovelace": 4656
+    },
+    {
+     "cpu": 18769187,
+     "mem": 57228,
+     "lovelace": 4656
+    }
+   ]
+  }
+ },
+ "deposits_returned": 502000000,
+ "network": "preprod (testnet magic 1)",
+ "date": "2026-12-09",
+ "tools": "cardano-cli 11.2.3.0; costs from transaction calculate-plutus-script-cost (offline before signing, online before submitting: identical)"
+}
