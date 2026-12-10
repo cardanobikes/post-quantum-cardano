@@ -119,6 +119,8 @@ A post-quantum KES leaf alone doesn't make block production quantum-safe. The op
 
 None of these comes near the headers under 1,500 bytes that CIP-0164 (Leios) assumes.
 
+A pool can prepare for a post-quantum cold key now. [cardano-pool-pq-registry](https://github.com/cardanochest/cardano-pool-pq-registry) has a pool's cold key sign a commitment to a hash-based key (SLH-DSA or LMS) in transaction metadata. A pool's first registration stands, and only the registered post-quantum key can replace it, so someone who later forges the cold key can't change it. It ran on preprod, including a second registration signed by the same cold key, which readers ignore.
+
 ## On preprod
 
 On 9 December 2026 every wallet made real spends on Cardano's preprod testnet, from a node bootstrapped with a Mithril snapshot. Before each was submitted, its intent was read back from the transaction body and the signed transaction went through the ledger's own script evaluator. [Koios](https://preprod.koios.rest) reports every script as valid. The ledger's execution costs agree with the judge's, within the few percent a signature varies by.
@@ -176,6 +178,7 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 | [plutus-falcon](https://github.com/cardanochest/plutus-falcon) | Falcon-512 checks in hand-written UPLC, 0.560 and 1.32 ADA |
 | [plutus-keccak-builtin](https://github.com/cardanochest/plutus-keccak-builtin) | Draft proposal: a Keccak-f[1600] builtin |
 | [plutus-secp256r1](https://github.com/cardanochest/plutus-secp256r1) | Draft proposal: a secp256r1 (passkey) builtin |
+| [cardano-pool-pq-registry](https://github.com/cardanochest/cardano-pool-pq-registry) | A pool commits to a post-quantum key now, signed by its cold key (experimental metadata convention, one-file Python tool) |
 | [kes-pq-header-spike](https://github.com/cardanochest/kes-pq-header-spike) | Post-quantum KES header layouts, 3,924-byte minimum; the whole header with post-quantum cold keys and VRF |
 
 ## Credits
