@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Wallet v2 on Cardano preprod: one post-quantum key for spending, stake and DRep.
 
-Three wallets: slh2 (cardano-slh-dsa-wallet's v2), falcon2 (cardano-falcon-wallet's v2, ETHFALCON
-variant) and passkey2 (cardano-passkey-wallet's v2, with cw.py's software P-256 key). The v2 script, with the wallet's key applied, is the wallet's payment credential, stake
+Four wallets: slh2 (cardano-slh-dsa-wallet's v2), falcon2 (cardano-falcon-wallet's v2, ETHFALCON
+variant), passkey2 (cardano-passkey-wallet's v2, with cw.py's software P-256 key) and touchid2 (the same
+v2 script keyed to a real passkey, approved with Touch ID). The v2 script, with the wallet's key applied, is the wallet's payment credential, stake
 credential and DRep credential. This harness builds transactions that register,
 delegate, withdraw, vote and deregister with it, signs the v2 intent, and checks every transaction
 with the ledger's own script evaluator before it's submitted.
@@ -19,6 +20,13 @@ transaction is rebuilt with the signature; only the redeemer changes, which the 
   cw2.py live-compact <wallet> <tip>     four: setup; register, delegate, DRep and vote delegation
                                          in one; withdraw and vote in one; spend while retiring the
                                          DRep and deregistering
+  cw2.py stake-setup <wallet> <tip>      1,000 tADA to the wallet, register its stake credential,
+                                         delegate it to REWARD_POOL and its votes to always-abstain
+  cw2.py stake-withdraw <wallet> <lovelace> <tip> [submit]
+                                         withdraw the reward (dry unless `submit`)
+  cw2.py touchid2-setup                  the v2 script for the passkey in live.json, funded
+  cw2.py touchid2-prepare                fixes fee and budget, prints the challenge
+  cw2.py touchid2-finish <assertion.json>
 
 The wallet defaults to slh2.
 
@@ -52,6 +60,10 @@ KINDS = {
     # Over 30 signatures the check took 1.66-1.73B steps (sd 15M) and 4.32-4.48M memory (sd 37K).
     "passkey2": dict(domain=b"cardanochest/passkey-wallet/v2", ex=(1_780_000_000, 4_600_000), key="passkey",
                      ref_lovelace=20_000_000, defer_ex=(45_000_000, 130_000)),
+    # The same v2 script keyed to Nate's own passkey (Touch ID, created on localhost:8765). One tap, so no
+    # retries: the budget has room over the software-key runs for a longer clientDataJSON.
+    "touchid2": dict(domain=b"cardanochest/passkey-wallet/v2", ex=(2_000_000_000, 5_200_000), key="touchid",
+                     ref_lovelace=20_000_000, defer_ex=(45_000_000, 130_000)),
 }
 NAME = DOMAIN = None
 def use(kind):
@@ -63,6 +75,7 @@ def wallet_pk():
     k = KINDS[NAME]["key"]
     if k == "slh": return slh_sign([])[0]
     if k == "falcon": return cw.falcon_pk()
+    if k == "touchid": return bytes.fromhex(json.load(open(cw.STATE))["touchid"]["xy"])
     x, y = cw.passkey_software()[1]
     return x.to_bytes(32, "big") + y.to_bytes(32, "big")
 def wallet_sign(msg):
@@ -72,6 +85,8 @@ def wallet_sign(msg):
     if k == "falcon": return cw.falcon_sign(msg, "keccak")
     return cw.passkey_sign(msg)
 def placeholder_redeemer():
+    if KINDS[NAME]["key"] == "touchid":                  # sized for Chrome's longest clientDataJSON
+        return Constr(0, [Constr(0, [bytes(37), bytes(320), bytes(64)] + [2**256 - 1] * 8)])
     return cw.placeholder("passkey") if KINDS[NAME]["key"] == "passkey" else bytes(KINDS[NAME]["sig_len"])
 def defer_ex(): return KINDS[NAME].get("defer_ex", DEFER_EX)
 def tampered(red):
@@ -80,7 +95,7 @@ def tampered(red):
     return Constr(0, [Constr(0, a)])
 
 def apply_script(pk):
-    if KINDS[NAME]["key"] != "passkey": return cw.apply_uplc(NAME, pk)
+    if KINDS[NAME]["key"] not in ("passkey", "touchid"): return cw.apply_uplc(NAME, pk)
     proj = cw.WALLETS["passkey"]["project"]
     out = os.path.join(WORK, NAME + "-blueprint.json")
     run([cw.AIKEN, "blueprint", "apply", "-i", "plutus.json", "-o", out, "-m", "wallet_v2", "-v", "wallet_v2",
@@ -128,6 +143,7 @@ def cert(kind, out, pool=None):
         "drep-unreg": ["governance", "drep", "retirement-certificate", "--drep-script-hash", h,
                        "--deposit-amt", "500000000"],
         "unreg": ["stake-address", "deregistration-certificate", *s, "--key-reg-deposit-amt", "2000000"],
+        "abstain": ["stake-address", "vote-delegation-certificate", *s, "--always-abstain"],
     }[kind]
     cli(*args, "--out-file", out)
     return out
@@ -169,7 +185,7 @@ def build(out, plan, sig_red, ex, fee):
     signer ('spend', i) / ('cert', i) / ('wdrl', i) / ('vote', i), validity (slot or None).
     The signer's redeemer is sig_red with budget ex; every other wallet purpose defers."""
     defer = os.path.join(WORK, "v2.defer.cbor")
-    open(defer, "wb").write(encode(cw.DELEGATE if KINDS[NAME]["key"] == "passkey" else b""))
+    open(defer, "wb").write(encode(cw.DELEGATE if KINDS[NAME]["key"] in ("passkey", "touchid") else b""))
     def red(kind, i): return (sig_red, ex) if plan["signer"] == (kind, i) else (defer, defer_ex())
     ref = plan["ref"]
     args = ["transaction", "build-raw"]
@@ -421,10 +437,133 @@ def live_compact(tip_slot):
               + "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in r["costs"]))
     print("setup", id0, fee0)
 
+REWARD_POOL = "pool13la5erny3srx9u4fz9tujtl2490350f89r4w4qjhk0vdjmuv78v"   # ALFA: 0% margin, ~39.6M tADA active, blocks every epoch
+STAKE = 1_000_000_000
+
+def stake_setup(tip_slot):
+    """For a non-zero reward withdrawal. One transaction, paid by the funding key: 1,000 tADA to the
+    wallet's address (its own staking credential), register that credential, delegate it to a block-
+    producing pool and its votes to always-abstain. Certificate 0 checks, the other two defer. The
+    reference script is the one the live_compact run left at the funding address."""
+    st, rec0 = json.load(open(cw.STATE)), json.load(open(state_file()))
+    fund, i = fund_addr(), info()
+    col_in, col_val = st["collateral"]
+    c_in, c_val = st["change"]
+    ref, ref_val = rec0["ref"], KINDS[NAME]["ref_lovelace"]
+    d = lambda n: os.path.join(WORK, f"{NAME}-stake-{n}")
+    u = {ref: utxo_entry(fund, ref_val, p(".plutus")), col_in: utxo_entry(fund, col_val), c_in: utxo_entry(fund, c_val)}
+    uf = d("utxo.json"); json.dump(u, open(uf, "w"), indent=1)
+    plan = dict(ref=ref, collateral=(col_in, col_val, fund), key_ins=[c_in], validity=tip_slot + 7200, signer=("cert", 0),
+                certs=[cert("reg", d("reg.cert")), cert("deleg", d("deleg.cert"), REWARD_POOL), cert("abstain", d("abstain.cert"))],
+                outputs=lambda fee: [(i["address"], STAKE), (fund, c_val - STAKE - 2_000_000 - fee)])
+    rep = make_tx("stake-setup", plan, uf)
+    assert not rep["error"], rep["error"]
+    _, rep["txid"] = cw.sign_out(rep["tx"], f"{NAME}-stake-setup")
+    rec = dict(script=i, ref=ref, pool=REWARD_POOL, stake_in=[f"{rep['txid']}#0", STAKE],
+               change=[f"{rep['txid']}#1", c_val - STAKE - 2_000_000 - rep["fee"]], setup=rep)
+    json.dump(rec, open(state_file().replace(".json", "-stake.json"), "w"), indent=1)
+    print(rep["txid"], "fee", rep["fee"], "bump", rep["bump"], "size", rep["size"],
+          "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in rep["costs"]))
+
+def stake_withdraw(amount, tip_slot, submit_name=None):
+    """Withdraws the reward (amount, from `query stake-address-info`) to the funding address: the
+    withdrawal's Rewarding run checks. The fee comes from the funding key's change."""
+    st, rec = json.load(open(cw.STATE)), json.load(open(state_file().replace(".json", "-stake.json")))
+    fund, i = fund_addr(), info()
+    (col_in, col_val), (c_in, c_val) = st["collateral"], st["change"]
+    u = {rec["ref"]: utxo_entry(fund, KINDS[NAME]["ref_lovelace"], p(".plutus")), col_in: utxo_entry(fund, col_val),
+         c_in: utxo_entry(fund, c_val)}
+    uf = os.path.join(WORK, f"{NAME}-withdraw-utxo.json"); json.dump(u, open(uf, "w"), indent=1)
+    plan = dict(ref=rec["ref"], collateral=(col_in, col_val, fund), key_ins=[c_in], validity=tip_slot + 7200,
+                wdrls=[(i["stake"], amount)], signer=("wdrl", 0), outputs=lambda fee: [(fund, c_val + amount - fee)])
+    rep = make_tx(f"withdraw-{amount}", plan, uf)
+    assert not rep["error"], rep["error"]
+    if submit_name:
+        _, rep["txid"] = cw.sign_out(rep["tx"], submit_name)
+        rec["withdraw"] = dict(rep, amount=amount); json.dump(rec, open(state_file().replace(".json", "-stake.json"), "w"), indent=1)
+        st["change"] = [f"{rep['txid']}#0", c_val + amount - rep["fee"]]; json.dump(st, open(cw.STATE, "w"), indent=1)
+    print(rep.get("txid", "(dry)"), "fee", rep["fee"], "purpose", rep["purpose"],
+          "  ".join(f"({c['cpu']:,} {c['mem']:,})" for c in rep["costs"]))
+
+# ---- a v2 spend approved with Nate's passkey (Touch ID) ---------------------------------------
+
+def touchid2_setup():
+    """The v2 script for the real passkey; one transaction: its reference script and 100 tADA to it."""
+    use("touchid2"); make_script()
+    st, fund, i = json.load(open(cw.STATE)), fund_addr(), info()
+    tx, fee, change = cw.plain("touchid2-setup", [tuple(st["change"])],
+                               [(fund, KINDS[NAME]["ref_lovelace"], p(".plutus")), (i["address"], 100_000_000, None)], fund)
+    _, tid = cw.sign_out(tx, "touchid2-setup")
+    st["change"] = [f"{tid}#2", change]
+    st["other_fund_utxos"]["touchid2-ref-script"] = [f"{tid}#0", KINDS[NAME]["ref_lovelace"]]
+    json.dump(st, open(cw.STATE, "w"), indent=1)
+    json.dump(dict(script=i, setup=dict(txid=tid, fee=fee), ref=f"{tid}#0", wallet_in=[f"{tid}#1", 100_000_000]),
+              open(state_file(), "w"), indent=1)
+    print(i["address"], i["hash"], tid, fee)
+
+def touchid2_plan():
+    st, rec, fund = json.load(open(cw.STATE)), json.load(open(state_file())), fund_addr()
+    (w_in, w_val), (c_in, c_val) = rec["wallet_in"], st["collateral"]
+    u = {rec["ref"]: utxo_entry(fund, KINDS[NAME]["ref_lovelace"], p(".plutus")), c_in: utxo_entry(fund, c_val),
+         w_in: utxo_entry(info()["address"], w_val)}
+    uf = os.path.join(WORK, "touchid2-utxo.json"); json.dump(u, open(uf, "w"), indent=1)
+    # No validity bound, so the tap can come any time while the wallet's UTxO is unspent.
+    plan = dict(ref=rec["ref"], collateral=(c_in, c_val, fund), spends=[w_in], signer=("spend", 0),
+                outputs=lambda fee: [(fund, w_val - fee)])
+    return rec, plan, uf
+
+def touchid2_prepare():
+    """Fixes the fee and budget, then prints the intent the passkey has to approve."""
+    use("touchid2"); rec, plan, uf = touchid2_plan()
+    stem = os.path.join(WORK, "touchid2"); ex = KINDS[NAME]["ex"]
+    ph = stem + ".placeholder.cbor"; open(ph, "wb").write(encode(placeholder_redeemer()))
+    build(stem + ".draft", plan, ph, ex, 2_000_000)
+    fee = min_fee(stem + ".draft")
+    build(stem + ".draft", plan, ph, ex, fee)
+    code, out, err = evaluate_raw(stem + ".draft", uf)
+    assert code != 0, "the placeholder passed"
+    ctxs = contexts_from_failure(err); assert len(ctxs) == 1, err[-1500:]
+    msg = intent_v2(ctxs[0].fields[0])
+    rec.update(fee=fee, declared=list(ex), intent=msg.hex()); json.dump(rec, open(state_file(), "w"), indent=1)
+    print(f"challenge {msg.hex()}\nfee {fee:,}  declared {ex}")
+
+def touchid2_finish(assertion_file):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    use("touchid2"); rec, plan, uf = touchid2_plan(); stem = os.path.join(WORK, "touchid2")
+    a = json.load(open(assertion_file))
+    d = lambda s: base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+    auth, cdj, der = d(a["authenticatorData"]), d(a["clientDataJSON"]), d(a["signature"])
+    assert json.loads(cdj)["challenge"] == cw.b64url(bytes.fromhex(rec["intent"])), "a different challenge"
+    xy = wallet_pk(); Q = (int.from_bytes(xy[:32], "big"), int.from_bytes(xy[32:], "big"))
+    ec.EllipticCurvePublicNumbers(*Q, ec.SECP256R1()).public_key().verify(
+        der, auth + hashlib.sha256(cdj).digest(), ec.ECDSA(hashes.SHA256()))
+    r, s = decode_dss_signature(der)
+    sr = stem + ".sig.cbor"; open(sr, "wb").write(encode(cw.authorize(auth, cdj, r, s, Q)))
+    build(stem + ".tx", plan, sr, tuple(rec["declared"]), rec["fee"])
+    need = min_fee(stem + ".tx"); assert need <= rec["fee"], (need, rec["fee"])
+    code, out, err = evaluate_raw(stem + ".tx", uf)
+    assert not code, err[-2000:]
+    costs = costs_of(out); c = costs[0]
+    assert c["cpu"] <= rec["declared"][0] and c["mem"] <= rec["declared"][1], c
+    _, tid = cw.sign_out(stem + ".tx", "touchid2-spend")
+    rec["spend"] = dict(txid=tid, fee=rec["fee"], min_fee=need, costs=costs, flags=auth[32], client_data_json=cdj.decode(),
+                        size=len(json.load(open(stem + ".tx"))["cborHex"]) // 2)
+    json.dump(rec, open(state_file(), "w"), indent=1)
+    print(json.dumps(rec["spend"], indent=1))
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "live-build": live_build(int(sys.argv[2]))
     elif cmd == "live-compact": use(sys.argv[2]); live_compact(int(sys.argv[3]))
+    elif cmd == "touchid2-setup": touchid2_setup()
+    elif cmd == "touchid2-prepare": touchid2_prepare()
+    elif cmd == "touchid2-finish": touchid2_finish(sys.argv[2])
+    elif cmd == "stake-withdraw":                           # stake-withdraw <wallet> <lovelace> <tip> [submit]
+        use(sys.argv[2]); stake_withdraw(int(sys.argv[3]), int(sys.argv[4]),
+                                         f"{sys.argv[2]}-withdraw" if sys.argv[5:] == ["submit"] else None)
+    elif cmd == "stake-setup": use(sys.argv[2]); stake_setup(int(sys.argv[3]))
     elif cmd in ("script", "dry", "budget"):
         if len(sys.argv) > 2: use(sys.argv[2])
         if cmd == "script": make_script()

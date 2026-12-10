@@ -93,6 +93,29 @@ python3 cw2.py live-compact passkey2 <tip slot>
 
 `dry` also checks a tampered signature, which is rejected.
 
+### 10 December: Touch ID on v2, and staking for a real reward
+
+`2026-12-10.json` is the record.
+
+- **Touch ID approved a passkey v2 spend** (`touchid2`, block 5,513,030, tx `4ba6a6a8…fad19050`). The v2 script is keyed to the same passkey that approved the v1 spend. The intent went to the passkey as a WebAuthn challenge through `passkey-sign.html`. Because one tap can't be redone with a higher fee, the fee was fixed beforehand with a placeholder sized for a 320-byte clientDataJSON, and the budget was declared at 2.0B / 5.2M. The spend used 1.68B / 4.36M. Fee 705,322 (minimum 695,422).
+- **Staking for a non-zero withdrawal** (`stake-setup slh2`, tx `eb417fdf…93ca39`). The transaction put 1,000 tADA at the SLH-DSA v2 wallet's address, registered its stake credential, delegated it to the pool ALFA and delegated its votes to always-abstain. Certificate 0 ran the check. Rewards should arrive at the start of epoch 334 (an estimate). `stake-withdraw` passed a dry run with the withdrawal running the check; the live withdrawal hasn't been done yet.
+
+```
+python3 cw2.py touchid2-setup
+```
+```
+python3 cw2.py touchid2-prepare
+```
+```
+python3 cw2.py touchid2-finish assertion.json
+```
+```
+python3 cw2.py stake-setup slh2 <tip slot>
+```
+```
+python3 cw2.py stake-withdraw slh2 <lovelace> <tip slot> submit
+```
+
 ## License
 
 Apache-2.0, like the wallet repositories. The article around this folder is CC BY 4.0.

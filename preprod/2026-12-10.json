@@ -1,0 +1,84 @@
+{
+ "date": "2026-12-10",
+ "touchid2": {
+  "script": {
+   "size": 3823,
+   "hash": "03ee5aa7bb20c35153faf3d99d5581b24df4f66494bb7fb53432741a",
+   "address": "addr_test1xqp7uk48hvsvx52nltean824sxeyma8kvj2tkla4xse8gxsraed20weqcdg487hnmxw4tqdjfh60vey5hdlm2dpjwsdq6r9rt6",
+   "stake": "stake_test17qp7uk48hvsvx52nltean824sxeyma8kvj2tkla4xse8gxsxfcea6"
+  },
+  "setup": {
+   "txid": "ceb2365433ef171c48b8ce9557808b150cdd0678a387a40c7d46ad090852b66a",
+   "fee": 337453
+  },
+  "ref": "ceb2365433ef171c48b8ce9557808b150cdd0678a387a40c7d46ad090852b66a#0",
+  "wallet_in": [
+   "ceb2365433ef171c48b8ce9557808b150cdd0678a387a40c7d46ad090852b66a#1",
+   100000000
+  ],
+  "declared": [
+   2000000000,
+   5200000
+  ],
+  "intent": "b8400ff739f18de943a77415c9448c2ba5fe5710c3c7737d82e3946400036ed0",
+  "spend": {
+   "txid": "4ba6a6a8efcdc5420810088e7c6f93f94b8897076ea9b2d705f06413fad19050",
+   "fee": 705322,
+   "min_fee": 695422,
+   "costs": [
+    {
+     "cpu": 1678834296,
+     "mem": 4364267,
+     "lovelace": 372863
+    }
+   ],
+   "flags": 29,
+   "client_data_json": "{\"type\":\"webauthn.get\",\"challenge\":\"uEAP9znxjelDp3QVyUSMK6X-VxDDx3N9guOUZAADbtA\",\"origin\":\"http://localhost:8765\",\"crossOrigin\":false}",
+   "size": 769,
+   "block": 5513030
+  }
+ },
+ "slh2_stake": {
+  "script": {
+   "size": 2998,
+   "hash": "ddf34812500fafe9300f59591e2f9d8a9a3136fb3289dcc18bd02bd0",
+   "address": "addr_test1xrwlxjqj2q86l6fspav4j830nk9f5vfklvegnhxp30gzh5xa7dypy5q04l5nqr6ety0zl8v2ngcnd7ej38wvrz7s90gqs78uwe",
+   "stake": "stake_test17rwlxjqj2q86l6fspav4j830nk9f5vfklvegnhxp30gzh5qvkset8"
+  },
+  "pool": "pool13la5erny3srx9u4fz9tujtl2490350f89r4w4qjhk0vdjmuv78v",
+  "vote_delegation": "always-abstain",
+  "stake_in": [
+   "eb417fdfeb4489e4ebac05949adf0a2a69c01496a72552abfea48245ad93ca39#0",
+   1000000000
+  ],
+  "setup": {
+   "txid": "eb417fdfeb4489e4ebac05949adf0a2a69c01496a72552abfea48245ad93ca39",
+   "fee": 918278,
+   "size": 8620,
+   "costs": [
+    {
+     "cpu": 2016523264,
+     "mem": 2709807,
+     "lovelace": 301748
+    },
+    {
+     "cpu": 13219756,
+     "mem": 31628,
+     "lovelace": 2779
+    },
+    {
+     "cpu": 13219756,
+     "mem": 31628,
+     "lovelace": 2779
+    }
+   ],
+   "purpose": 3,
+   "declared": [
+    2200000000,
+    2900000
+   ],
+   "intent": "23c6d2288aaee1eeec6ff51125f110ce368dcabc0b5ca0c68fe8d2de79f8e1f4"
+  },
+  "note": "Rewards expected at the start of epoch 334 (estimate); the withdrawal is not done yet."
+ }
+}
