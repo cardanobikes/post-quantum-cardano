@@ -174,6 +174,7 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 | [cardano-slh-dsa-wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend; v2 is also its own stake and DRep credential |
 | [cardano-falcon-wallet](https://github.com/cardanochest/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; v2 is also its own stake and DRep credential; Plutus Data encoder for computing messages |
 | [cardano-passkey-wallet](https://github.com/cardanochest/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.365 ADA per spend with half-size verification, checked with a real Touch ID passkey; v2 is also its own stake and DRep credential |
+| [cardano-quantum-canary](https://github.com/cardanochest/cardano-quantum-canary) | A secp256k1 bounty nobody holds the key to, and a gate whose Ed25519 path closes once it's claimed; ran on preprod |
 | [aiken-wots-c](https://github.com/cardanochest/aiken-wots-c) | WOTS+C signature check in Aiken, 0.078 ADA |
 | [plutus-falcon](https://github.com/cardanochest/plutus-falcon) | Falcon-512 checks in hand-written UPLC, 0.560 and 1.32 ADA |
 | [plutus-keccak-builtin](https://github.com/cardanochest/plutus-keccak-builtin) | Draft proposal: a Keccak-f[1600] builtin |
