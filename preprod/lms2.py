@@ -10,6 +10,7 @@ and the move of the stored leaf index; certificates, withdrawals and votes defer
   lms2.py live <tip slot>      three transactions, chained: register + delegate to a pool +
                                register as DRep + delegate votes to it; withdraw 0 + vote;
                                spend the deposit while retiring the DRep and deregistering
+  lms2.py --casebool ...       the same, for the case-on-Bool build (plutus-casebool.json, key 1)
   lms2.py dry <tip slot>       the same three on the ledger's evaluator, nothing signed for
                                submission (uses throwaway leaves of key 9)
 
@@ -28,12 +29,21 @@ LMS_REPO = os.environ.get("LMS_REPO", os.path.join(os.path.dirname(os.path.abspa
 sys.path.insert(0, os.path.join(LMS_REPO, "offchain"))
 import lmsw
 
+# --casebool: the same validator with its if/else rewritten to PV11 case-on-Bool (tools/casebool.py,
+# plutus-casebool.json): another script hash, the same rules and intent. Its own LMS key (key 1) and
+# leaf record, so no leaf of key 0 is ever asked to sign again.
+CASEBOOL = "--casebool" in sys.argv
+if CASEBOOL: sys.argv.remove("--casebool")
+KIND = "lms2c" if CASEBOOL else "lms2"
+BLUEPRINT = "plutus-casebool.json" if CASEBOOL else "plutus.json"
+KEY_N = 1 if CASEBOOL else 0
 cw2.KINDS["lms2"] = dict(domain=b"cardanochest/lms-wallet/v2", ex=(750_000_000, 1_400_000), key="lms",
                          ref_lovelace=20_000_000, defer_ex=(40_000_000, 110_000))
-cw2.use("lms2")
+cw2.KINDS["lms2c"] = dict(cw2.KINDS["lms2"], ex=(680_000_000, 1_200_000), defer_ex=(36_000_000, 100_000))
+cw2.use(KIND)
 p, info, cert, vote_file, build, min_fee = cw2.p, cw2.info, cw2.cert, cw2.vote_file, cw2.build, cw2.min_fee
 HERE = os.path.dirname(os.path.abspath(__file__))
-STATE = os.path.join(HERE, "live2-lms2.json")
+STATE = os.path.join(HERE, f"live2-{KIND}.json")
 SEED_FILE = os.path.join(HERE, "keys", "lms2.seed")
 POOL = cw2.REWARD_POOL
 ACTION = cw2.ACTION
@@ -56,7 +66,7 @@ def key(n, throwaway=False):
     return _keys[(n, throwaway)]
 
 def state_datum(pk, index, name):
-    f = os.path.join(WORK, f"lms2-state-{name}.cbor"); open(f, "wb").write(encode(Constr(0, [pk, index]))); return f
+    f = os.path.join(WORK, f"{KIND}-state-{name}.cbor"); open(f, "wb").write(encode(Constr(0, [pk, index]))); return f
 
 def index_entry(addr, h, pk, index):
     e = utxo_entry(addr, 2_000_000)
@@ -70,8 +80,8 @@ def index_entry(addr, h, pk, index):
 def apply(seed_ref):
     txid, ix = seed_ref.split("#")
     arg = encode(Constr(0, [bytes.fromhex(txid), int(ix)])).hex()
-    out = os.path.join(WORK, "lms2-blueprint.json")
-    run([AIKEN, "blueprint", "apply", "-i", "plutus.json", "-o", out, "-m", "wallet_v2", "-v", "wallet_v2", arg], cwd=LMS_REPO)
+    out = os.path.join(WORK, f"{KIND}-blueprint.json")
+    run([AIKEN, "blueprint", "apply", "-i", BLUEPRINT, "-o", out, "-m", "wallet_v2", "-v", "wallet_v2", arg], cwd=LMS_REPO)
     bp = json.load(open(out))
     return bytes.fromhex(next(v for v in bp["validators"] if v["title"] == "wallet_v2.wallet_v2.else")["compiledCode"])
 
@@ -93,7 +103,7 @@ def load():
 def save(rec): json.dump(rec, open(STATE, "w"), indent=1)
 
 def take_leaf(rec, msg):
-    """The next unused leaf of key 0, recorded before the signature exists."""
+    """The next unused leaf of this wallet's key, recorded before the signature exists."""
     used = rec.setdefault("leaves", {})
     q = max([int(k) for k in used] + [-1]) + 1
     used[str(q)] = msg.hex()
@@ -106,12 +116,12 @@ def setup(tip):
     st, fund = json.load(open(cw.STATE)), fund_addr()
     seed, cval = st["change"]
     i = make_script(seed)
-    h, pk = i["hash"], key(0)[3]
+    h, pk = i["hash"], key(KEY_N)[3]
     (col_in, col_val) = st["collateral"]
     dfile = state_datum(pk, 0, "0")
-    mred = os.path.join(WORK, "lms2-mint.cbor"); open(mred, "wb").write(encode(Constr(0, [])))
-    ref_val = cw2.KINDS["lms2"]["ref_lovelace"]
-    stem = os.path.join(WORK, "lms2-setup")
+    mred = os.path.join(WORK, f"{KIND}-mint.cbor"); open(mred, "wb").write(encode(Constr(0, [])))
+    ref_val = cw2.KINDS[KIND]["ref_lovelace"]
+    stem = os.path.join(WORK, f"{KIND}-setup")
     def b(fee, out):
         cli("transaction", "build-raw", "--tx-in", seed,
             "--tx-out", f"{fund}+{ref_val}", "--tx-out-reference-script-file", p(".plutus"),
@@ -132,11 +142,11 @@ def setup(tip):
     code, out, err = cw2.evaluate_raw(stem + ".tx", uf)
     assert code == 0, err[-1500:]
     costs = cw2.costs_of(out)
-    _, tid = cw.sign_out(stem + ".tx", "lms2-setup")
+    _, tid = cw.sign_out(stem + ".tx", f"{KIND}-setup")
     st["change"] = [f"{tid}#3", cval - ref_val - 2_000_000 - 100_000_000 - fee]
-    st["other_fund_utxos"]["lms2-ref-script"] = [f"{tid}#0", ref_val]
+    st["other_fund_utxos"][f"{KIND}-ref-script"] = [f"{tid}#0", ref_val]
     json.dump(st, open(cw.STATE, "w"), indent=1)
-    rec = dict(script=i, seed=seed, key0=pk.hex(), ref=f"{tid}#0", index_in=[f"{tid}#1", 0], deposit=[f"{tid}#2", 100_000_000],
+    rec = dict(script=i, seed=seed, key_n=KEY_N, key0=pk.hex(), ref=f"{tid}#0", index_in=[f"{tid}#1", 0], deposit=[f"{tid}#2", 100_000_000],
                setup=dict(txid=tid, fee=fee, costs=costs, size=len(json.load(open(stem + ".tx"))["cborHex"]) // 2),
                leaves={}, txs={})
     save(rec)
@@ -149,8 +159,8 @@ def authorize(sig): return Constr(0, [sig])
 def one(tag, plan, uf, rec, sign_key, record):
     """Fixes the fee for the declared budget, reads the intent from the ledger, takes a leaf, signs,
     rebuilds and evaluates. No retry: a leaf signs one message."""
-    stem = os.path.join(WORK, f"lms2-{tag}")
-    ex = cw2.KINDS["lms2"]["ex"]
+    stem = os.path.join(WORK, f"{KIND}-{tag}")
+    ex = cw2.KINDS[KIND]["ex"]
     ph = stem + ".placeholder.cbor"; open(ph, "wb").write(encode(authorize(bytes(2512))))
     build(stem + ".draft", plan, ph, ex, 2_000_000)
     fee = min_fee(stem + ".draft")
@@ -173,23 +183,23 @@ def one(tag, plan, uf, rec, sign_key, record):
     assert costs[0]["cpu"] <= ex[0] and costs[0]["mem"] <= ex[1], costs[0]
     rep = dict(tag=tag, leaf=q, intent=msg.hex(), fee=fee, declared=list(ex), costs=costs, purpose=ctxs[0].fields[2].tag,
                size=len(json.load(open(stem + ".tx"))["cborHex"]) // 2, tx=stem + ".tx")
-    if record: _, rep["txid"] = cw.sign_out(stem + ".tx", f"lms2-{tag}")
+    if record: _, rep["txid"] = cw.sign_out(stem + ".tx", f"{KIND}-{tag}")
     return rep
 
 def sequence(tip, record):
     st, rec, fund = json.load(open(cw.STATE)), load(), fund_addr()
     i, pk = info(), bytes.fromhex(rec["key0"])
     h, addr = i["hash"], i["address"]
-    sign_key = key(0) if record else key(9, throwaway=True)
+    sign_key = key(rec.get("key_n", 0)) if record else key(9, throwaway=True)
     if not record: pk = sign_key[3]
     col_in, col_val = st["collateral"]
     c_in, c_val = st["change"]
     ref = rec["ref"]
     idx_in, idx = rec["index_in"]
     dep_in, dep_val = rec["deposit"]
-    d = lambda n: os.path.join(WORK, f"lms2-live-{n}")
+    d = lambda n: os.path.join(WORK, f"{KIND}-live-{n}")
     def utxo(extra):
-        u = {ref: utxo_entry(fund, cw2.KINDS["lms2"]["ref_lovelace"], p(".plutus")), col_in: utxo_entry(fund, col_val)}
+        u = {ref: utxo_entry(fund, cw2.KINDS[KIND]["ref_lovelace"], p(".plutus")), col_in: utxo_entry(fund, col_val)}
         u.update(extra); uf = d("utxo.json"); json.dump(u, open(uf, "w"), indent=1); return uf
     idx_out = lambda n: (addr, f"2000000+1 {h}", state_datum(pk, n, str(n)))
     validity = tip + 7200
@@ -227,7 +237,7 @@ def sequence(tip, record):
         rec["returned"] = [f"{reports['spend-dereg']['txid']}#1", dep_val + 502_000_000 - reports["spend-dereg"]["fee"]]
         save(rec)
         st["change"] = [c_in, c_val]
-        st["other_fund_utxos"]["lms2-returned"] = rec["returned"]
+        st["other_fund_utxos"][f"{KIND}-returned"] = rec["returned"]
         json.dump(st, open(cw.STATE, "w"), indent=1)
 
 if __name__ == "__main__":

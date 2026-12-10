@@ -132,6 +132,8 @@ python3 lms2.py dry <tip slot>
 python3 lms2.py live <tip slot>
 ```
 
+`lms2.py --casebool` does the same for the case-on-Bool build of that validator (`plutus-casebool.json`, its own LMS key). It costs about 0.022 ADA less per transaction: fees of 0.471–0.494 ADA in blocks 5,513,142–146.
+
 ## License
 
 Apache-2.0, like the wallet repositories. The article around this folder is CC BY 4.0.
