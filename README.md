@@ -157,6 +157,19 @@ The Falcon wallet's v2 did the same cycle in three transactions of 0.95–0.97 A
 
 A post-quantum DRep key protects that DRep's votes; delegators' own stake keys still decide where voting power points.
 
+**The BIKES wallets (10 December 2026).** Each wallet's current version now signs under a BIKES domain tag (`BIKES/<wallet>/v3`; the vault's v4 and the canary's v2), with the same logic and costs as before. All of them ran again on preprod, recorded in [preprod/2026-12-10-bikes.json](preprod/2026-12-10-bikes.json); [Koios](https://preprod.koios.rest) reports every script as valid.
+
+| Wallet | What ran | Fees (ADA) |
+|---|---|---|
+| SLH-DSA v3 | Register, delegate, DRep and vote delegation ([936d489b…](https://preprod.cardanoscan.io/transaction/936d489beb32612ff5cc1998c144a8bddfb6e92cfd49180ccaa20a2254010a84)); withdraw and vote ([25d43a0b…](https://preprod.cardanoscan.io/transaction/25d43a0bbeb8340ab4826ae9162f62eb74b264494e8a7bb307b8c4374eeae9d2)); spend and deregister ([43712e77…](https://preprod.cardanoscan.io/transaction/43712e77dcc52002c01000716aee39df1888be1a3a0bb9ca96512ffa92be7848)) | 0.923 / 0.909 / 0.912 |
+| Falcon v3, ETHFALCON | The same three ([42f4d6ff…](https://preprod.cardanoscan.io/transaction/42f4d6ff16396b74e5f44a7240fd15e9c652a29b9b36a5ef0453200da20414ea), [b6d8a3bb…](https://preprod.cardanoscan.io/transaction/b6d8a3bb4a6f3acee833b1bc481a2065263e6ab7035a2f6132760e06f8cf1f38), [b91c5495…](https://preprod.cardanoscan.io/transaction/b91c5495c11992de66e5b785c581f27e2b239c69c4b6868f35e496dd23a253de)) | 0.966 / 0.952 / 0.955 |
+| Passkey v3, software key | The same three ([5d9da91e…](https://preprod.cardanoscan.io/transaction/5d9da91e932b9721d5495cdb8edd35324cfd6c909bcf2462290076567156a191), [8d1ec53d…](https://preprod.cardanoscan.io/transaction/8d1ec53d4a33a8ccc3d5c3b79ce90559da811d9138a4d6088a52d470aa677544), [f0dea190…](https://preprod.cardanoscan.io/transaction/f0dea190cb89ed042fc76ed4f2db1943d7fcc74e34d62c940b5641bb5caf1e89)) | 0.691 / 0.663 / 0.674 |
+| LMS v3, case-on-Bool | The same three, leaves 0–2 ([d3c5abb0…](https://preprod.cardanoscan.io/transaction/d3c5abb08aba3529316dafdfe13cc8abf60817bf92acfc57f50acce52c2548ce), [6e0ca20a…](https://preprod.cardanoscan.io/transaction/6e0ca20af07a1c944e5164fa7dd27b0f8855880710df08757db4f2a8f7959112), [058f78e2…](https://preprod.cardanoscan.io/transaction/058f78e2684512a79e01b7f0609be70bb5d704084fe9ee6d8965cfa8eedbd28b)) | 0.493 / 0.470 / 0.478 |
+| Vault v4 | Two deposits swept with one check ([b87410af…](https://preprod.cardanoscan.io/transaction/b87410afa61bc1e03a6d98df880979466f92cf1ee91a48d0373a1835eb957f52)); closed out ([03501328…](https://preprod.cardanoscan.io/transaction/03501328c06656e1056e14aa67cf4bb87d42d5ccdb8aadd7aa3891caf0fef653)) | 0.398 / 0.387 |
+| Quantum canary v2 | TEST canary claimed ([1b7d2304…](https://preprod.cardanoscan.io/transaction/1b7d23043f6d72b1a41325c0e8732d4f721400450656f8c0595aba4a8f5653e5)); its gate then spent through the SLH-DSA v3 wallet ([849fca43…](https://preprod.cardanoscan.io/transaction/849fca43f2c9e0280bb517a066097c034265fd4d887f20659316e0882a6e9353)) | 0.224 / 0.930 |
+
+The harness for the v3 wallets is `preprod/cw3.py` (SLH-DSA, Falcon, passkey, and the canary gate's post-quantum path) and `preprod/lms3.py`; they reuse `cw2.py` with the v3 scripts.
+
 ## Limits
 
 - **Unaudited, and not on mainnet.** Except for the SLH-DSA verifier, which had its own audit, nothing here has been audited. Each repository has unit tests and judge cases, including tampering and edge cases, and every wallet has made real spends on preprod.

@@ -1,0 +1,436 @@
+{
+ "run": "The BIKES wallets (v3; vault v4; canary v2) on Cardano preprod, 10 December 2026",
+ "funding_split": "12ffe7910ae5863ea5f7540ea20410178b43066547e1a5cd0e35a2e7a9ff5e56",
+ "pool": "pool1qp2xfc2eml6ut7xvy20rlvc7vwxej0a5c07emt4v3nr3xju7rw0",
+ "governance_action": "c079a664e1a82176391a1a6480bfc0c6c2ef0617c0af00f3938335e57f4932e1#0",
+ "wallets": {
+  "slh3": {
+   "domain": "BIKES/slh-dsa-wallet/v3",
+   "script": {
+    "size": 2991,
+    "hash": "91ededb06a855f3975133203409fd766b2bcce8b1213d581696b4e54",
+    "address": "addr_test1xzg7mmdsd2z47wt4zveqxsyl6ant90xw3vfp84vpd945u4y3ahkmq659tuuh2yejqdqfl4mxk27vazcjz02cz6ttfe2qv8udjk",
+    "stake": "stake_test17zg7mmdsd2z47wt4zveqxsyl6ant90xw3vfp84vpd945u4q3nfz06"
+   },
+   "setup": {
+    "txid": "4398a0fbed97c50152ce86b07accb8c0d60d3cae7a86612c6f2ca3d1d8c80124",
+    "fee": 300669
+   },
+   "transactions": {
+    "certs": {
+     "txid": "936d489beb32612ff5cc1998c144a8bddfb6e92cfd49180ccaa20a2254010a84",
+     "fee": 922872,
+     "size": 8635,
+     "intent": "e2f2e828eecf0fd78db1b9eddd4e20ec4c765e9895f8c5b10150aca31c319ed9",
+     "costs": [
+      {
+       "cpu": 2042943132,
+       "mem": 2734257,
+       "lovelace": 305063
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      }
+     ],
+     "block": 5513452
+    },
+    "withdraw-vote": {
+     "txid": "25d43a0bbeb8340ab4826ae9162f62eb74b264494e8a7bb307b8c4374eeae9d2",
+     "fee": 908899,
+     "size": 8501,
+     "intent": "7b79e1c67454803ae65bf70ad652025fe50512f4d01a79b7824c9a60202b456c",
+     "costs": [
+      {
+       "cpu": 2124960357,
+       "mem": 2807029,
+       "lovelace": 315176
+      },
+      {
+       "cpu": 11205857,
+       "mem": 28903,
+       "lovelace": 2476
+      }
+     ],
+     "block": 5513456
+    },
+    "spend-dereg": {
+     "txid": "43712e77dcc52002c01000716aee39df1888be1a3a0bb9ca96512ffa92be7848",
+     "fee": 912453,
+     "size": 8490,
+     "intent": "e17a4a8324ebd03a1ea5c38a3cf29923f85e80ebe2cbdffe7160a9cf9adab4ba",
+     "costs": [
+      {
+       "cpu": 2002942316,
+       "mem": 2702006,
+       "lovelace": 300318
+      },
+      {
+       "cpu": 6770113,
+       "mem": 18526,
+       "lovelace": 1558
+      },
+      {
+       "cpu": 6770113,
+       "mem": 18526,
+       "lovelace": 1558
+      }
+     ],
+     "block": 5513459
+    }
+   },
+   "canary_gate_pq": {
+    "txid": "849fca43f2c9e0280bb517a066097c034265fd4d887f20659316e0882a6e9353",
+    "block": 5513514,
+    "fee": 930303,
+    "costs": [
+     {
+      "cpu": 2088352519,
+      "mem": 2796045,
+      "lovelace": 311903
+     },
+     {
+      "cpu": 13041200,
+      "mem": 34289,
+      "lovelace": 2919
+     }
+    ]
+   }
+  },
+  "falcon3": {
+   "domain": "BIKES/falcon-wallet/v3",
+   "script": {
+    "size": 4642,
+    "hash": "9c7f39fef1d71b076fa12d4649e055766f73722b4aa4d91e7a499460",
+    "address": "addr_test1xzw87w0778t3kpm05yk5vj0q24mx7umj9d92fkg70fyegcyu0uulauwhrvrklgfdgey7q4tkdaehy2625nv3u7jfj3sqda6f78",
+    "stake": "stake_test17zw87w0778t3kpm05yk5vj0q24mx7umj9d92fkg70fyegcqnpdz5u"
+   },
+   "setup": {
+    "txid": "e307c77c7adab69e970777674a71247cb82faef5ae3d3f39374766c52a7e810c",
+    "fee": 373313
+   },
+   "transactions": {
+    "certs": {
+     "txid": "42f4d6ff16396b74e5f44a7240fd15e9c652a29b9b36a5ef0453200da20414ea",
+     "fee": 965882,
+     "size": 3215,
+     "intent": "92ba75664cb69048ee49800d15ba46d2d721d4e3f5ad2c4009dd22e8b96b8c9d",
+     "costs": [
+      {
+       "cpu": 3717965572,
+       "mem": 5175324,
+       "lovelace": 566682
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      },
+      {
+       "cpu": 13219756,
+       "mem": 31628,
+       "lovelace": 2779
+      }
+     ],
+     "block": 5513453
+    },
+    "withdraw-vote": {
+     "txid": "b6d8a3bb4a6f3acee833b1bc481a2065263e6ab7035a2f6132760e06f8cf1f38",
+     "fee": 951909,
+     "size": 3081,
+     "intent": "e59ecfed88c5790ca951fba3dcc210f4e4b4f7e6c428c244f17ea04cef5d6a62",
+     "costs": [
+      {
+       "cpu": 3689583931,
+       "mem": 5138957,
+       "lovelace": 562537
+      },
+      {
+       "cpu": 11205857,
+       "mem": 28903,
+       "lovelace": 2476
+      }
+     ],
+     "block": 5513457
+    },
+    "spend-dereg": {
+     "txid": "b91c5495c11992de66e5b785c581f27e2b239c69c4b6868f35e496dd23a253de",
+     "fee": 955463,
+     "size": 3070,
+     "intent": "950cbf57c778846a2c60205f11348ed161bab0ad70680462c869558707ca98e8",
+     "costs": [
+      {
+       "cpu": 3708564504,
+       "mem": 5180120,
+       "lovelace": 566281
+      },
+      {
+       "cpu": 6770113,
+       "mem": 18526,
+       "lovelace": 1558
+      },
+      {
+       "cpu": 6770113,
+       "mem": 18526,
+       "lovelace": 1558
+      }
+     ],
+     "block": 5513460
+    }
+   }
+  },
+  "passkey3": {
+   "domain": "BIKES/passkey-wallet/v3",
+   "script": {
+    "size": 3816,
+    "hash": "ba59c8f5131b15557319ec6fde5661e381e78a79da045d01ddc32996",
+    "address": "addr_test1xza9nj84zvd324tnr8kxlhjkv83creu208dqghgpmhpjn946t8y02ycmz42hxx0vdl09vc0rs8nc57w6q3wsrhwr9xtqd56sjn",
+    "stake": "stake_test17za9nj84zvd324tnr8kxlhjkv83creu208dqghgpmhpjn9s7q3d8f"
+   },
+   "setup": {
+    "txid": "f6e9f3f9e6568cbf5db1baaf3de45ed80a1c75e801ab5be4b8ead7da7f112a77",
+    "fee": 336969
+   },
+   "transactions": {
+    "certs": {
+     "txid": "5d9da91e932b9721d5495cdb8edd35324cfd6c909bcf2462290076567156a191",
+     "fee": 691152,
+     "size": 1055,
+     "intent": "f71267bb9d8ab4171dd57c91d495de3e58cee45e0712043f3001b8c0002bfe24",
+     "costs": [
+      {
+       "cpu": 1734741913,
+       "mem": 4451198,
+       "lovelace": 381910
+      },
+      {
+       "cpu": 35125822,
+       "mem": 102657,
+       "lovelace": 8456
+      },
+      {
+       "cpu": 35125822,
+       "mem": 102657,
+       "lovelace": 8456
+      },
+      {
+       "cpu": 35125822,
+       "mem": 102657,
+       "lovelace": 8456
+      }
+     ],
+     "block": 5513455
+    },
+    "withdraw-vote": {
+     "txid": "8d1ec53d4a33a8ccc3d5c3b79ce90559da811d9138a4d6088a52d470aa677544",
+     "fee": 663413,
+     "size": 913,
+     "intent": "870cefdaa88718aa06d1ca55007c7db8e626f56566f8f63331c2bb3295f7d697",
+     "costs": [
+      {
+       "cpu": 1704036289,
+       "mem": 4401848,
+       "lovelace": 376848
+      },
+      {
+       "cpu": 30643212,
+       "mem": 92828,
+       "lovelace": 7566
+      }
+     ],
+     "block": 5513458
+    },
+    "spend-dereg": {
+     "txid": "f0dea190cb89ed042fc76ed4f2db1943d7fcc74e34d62c940b5641bb5caf1e89",
+     "fee": 673850,
+     "size": 906,
+     "intent": "e44f6d9c710c9997197803c48e5f6aec13983e2618273804d829dacd82fe57c1",
+     "costs": [
+      {
+       "cpu": 1705992169,
+       "mem": 4405036,
+       "lovelace": 377173
+      },
+      {
+       "cpu": 18769187,
+       "mem": 57228,
+       "lovelace": 4656
+      },
+      {
+       "cpu": 18769187,
+       "mem": 57228,
+       "lovelace": 4656
+      }
+     ],
+     "block": 5513463
+    }
+   }
+  },
+  "lms3c": {
+   "domain": "BIKES/lms-wallet/v3",
+   "script": {
+    "size": 2214,
+    "hash": "66d77e917447d79a9cadf4c6dddac810406c89f04993858623496513",
+    "address": "addr_test1xpndwl53w3ra0x5u4h6vdhw6eqgyqmyf7pye8pvxydyk2ymx6alfzaz867dfet05cmwa4jqsgpkgnuzfjwzcvg6fv5fsew37h7",
+    "stake": "stake_test17pndwl53w3ra0x5u4h6vdhw6eqgyqmyf7pye8pvxydyk2ycd8lgd6"
+   },
+   "setup": {
+    "txid": "b1c8b5731bf9e0aefa3ea86f0a99dd5bff5300dbec0e9bc2aa546e888f40350a",
+    "fee": 389188,
+    "costs": [
+     {
+      "cpu": 15764122,
+      "mem": 41562,
+      "lovelace": 3535
+     }
+    ],
+    "size": 4999
+   },
+   "transactions": {
+    "certs": {
+     "txid": "d3c5abb08aba3529316dafdfe13cc8abf60817bf92acfc57f50acce52c2548ce",
+     "fee": 493222,
+     "size": 3370,
+     "intent": "6f98bc793af166df07d4a4abaa0a8d320b1967ed1bcfb42038c50a72ffdee897",
+     "costs": [
+      {
+       "cpu": 555738607,
+       "mem": 944013,
+       "lovelace": 94539
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      }
+     ],
+     "leaf": 0,
+     "block": 5513470
+    },
+    "withdraw-vote": {
+     "txid": "6e0ca20af07a1c944e5164fa7dd27b0f8855880710df08757db4f2a8f7959112",
+     "fee": 470243,
+     "size": 3228,
+     "intent": "ef475a8f6f74d87b75a8e67cb492a392100e712790095d32f0429277f8c3b760",
+     "costs": [
+      {
+       "cpu": 544208077,
+       "mem": 942893,
+       "lovelace": 93643
+      },
+      {
+       "cpu": 16628548,
+       "mem": 51332,
+       "lovelace": 4161
+      },
+      {
+       "cpu": 15247635,
+       "mem": 46942,
+       "lovelace": 3808
+      }
+     ],
+     "leaf": 1,
+     "block": 5513471
+    },
+    "spend-dereg": {
+     "txid": "058f78e2684512a79e01b7f0609be70bb5d704084fe9ee6d8965cfa8eedbd28b",
+     "fee": 478300,
+     "size": 3221,
+     "intent": "871ca931d6d1e2d2d816b03e125e24945f40c0fac0ce69f22e07aa96ec3e5a8b",
+     "costs": [
+      {
+       "cpu": 573324377,
+       "mem": 979470,
+       "lovelace": 97853
+      },
+      {
+       "cpu": 28909981,
+       "mem": 76880,
+       "lovelace": 6521
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      },
+      {
+       "cpu": 16593878,
+       "mem": 50963,
+       "lovelace": 4137
+      }
+     ],
+     "leaf": 2,
+     "block": 5513472
+    }
+   }
+  }
+ },
+ "vault_v4": {
+  "deposit-stray": {
+   "txid": "6223404fa8a137e38917abb51c96cfb7870344451f3df62eb450c4e92972d6c5",
+   "block": 5513485
+  },
+  "deposit": {
+   "txid": "da116501888847309bcfc9c18fae2a14e169586bdf7fb5248497a46855908302",
+   "block": 5513491
+  },
+  "sweep": {
+   "txid": "b87410afa61bc1e03a6d98df880979466f92cf1ee91a48d0373a1835eb957f52",
+   "block": 5513492
+  },
+  "close": {
+   "txid": "03501328c06656e1056e14aa67cf4bb87d42d5ccdb8aadd7aa3891caf0fef653",
+   "block": 5513494
+  }
+ },
+ "canary_v2": {
+  "setup": {
+   "txid": "1b057c2797508ae6794f9b7b1924f09b79d0c96694f4cabbc09ef185bacfb46c",
+   "block": 5513500
+  },
+  "ed-real": {
+   "txid": "8b3ff9b3a0226bd34a2649296dbb97317dd9c63a97fa217d141aaccb2f67c4e6",
+   "block": 5513501
+  },
+  "ed-test": {
+   "txid": "314b719b477312564a249c1fac7558e4ccb6bb24a2f3d942b5b0e7ef316bf728",
+   "block": 5513502
+  },
+  "claim": {
+   "txid": "1b7d23043f6d72b1a41325c0e8732d4f721400450656f8c0595aba4a8f5653e5",
+   "block": 5513507
+  }
+ },
+ "checked": "Koios tx_info: every script in every transaction valid"
+}
