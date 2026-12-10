@@ -60,7 +60,7 @@ python3 cw.py touchid-finish assertion.json
 
 ## Wallet v2: stake, DRep and votes
 
-`cw2.py` built, checked and signed the v2 runs on 9 December 2026: six transactions for the [SLH-DSA wallet](https://github.com/cardanochest/cardano-slh-dsa-wallet#v2-on-preprod) (`2026-12-09-v2.json`) three for the [Falcon wallet](https://github.com/cardanochest/cardano-falcon-wallet#v2-on-preprod) (`2026-12-09-falcon2.json`, `live-compact falcon2`) and three for the [passkey wallet](https://github.com/cardanochest/cardano-passkey-wallet#v2-on-preprod) (`2026-12-09-passkey2.json`, `live-compact passkey2`). No keys are in the records.
+`cw2.py` built, checked and signed the v2 runs on 9 December 2026: six transactions for the [SLH-DSA wallet](https://github.com/cardanobikes/cardano-slh-dsa-wallet#v2-on-preprod) (`2026-12-09-v2.json`) three for the [Falcon wallet](https://github.com/cardanobikes/cardano-falcon-wallet#v2-on-preprod) (`2026-12-09-falcon2.json`, `live-compact falcon2`) and three for the [passkey wallet](https://github.com/cardanobikes/cardano-passkey-wallet#v2-on-preprod) (`2026-12-09-passkey2.json`, `live-compact passkey2`). No keys are in the records.
 
 The v2 intent covers fields that are awkward to rebuild by hand: the validity range in POSIX time, and certificates and votes in their Plutus encoding. So `cw2.py` lets the ledger produce them:
 
@@ -118,7 +118,7 @@ python3 cw2.py stake-withdraw slh2 <lovelace> <tip slot> submit
 
 ### 10 December: the LMS wallet's v2
 
-`lms2.py` ran [cardano-lms-wallet](https://github.com/cardanochest/cardano-lms-wallet#v2-stake-drep-and-votes)'s v2 on preprod: setup (mint, index UTxO, reference script, deposit), then three transactions with leaves 0, 1 and 2 of one LMS key. The first registers the stake credential, delegates it to a pool, registers it as a DRep and delegates its votes to it. The second withdraws 0 and votes. The third spends the deposit, retires the DRep and deregisters. Each spends the wallet's index UTxO, because an LMS leaf may sign once and the index has to move. The other runs defer to that spend. Fees 0.49–0.52 ADA; blocks 5,513,071–075. The record is `2026-12-10-v2.json` in cardano-lms-wallet's preprod folder.
+`lms2.py` ran [cardano-lms-wallet](https://github.com/cardanobikes/cardano-lms-wallet#v2-stake-drep-and-votes)'s v2 on preprod: setup (mint, index UTxO, reference script, deposit), then three transactions with leaves 0, 1 and 2 of one LMS key. The first registers the stake credential, delegates it to a pool, registers it as a DRep and delegates its votes to it. The second withdraws 0 and votes. The third spends the deposit, retires the DRep and deregisters. Each spends the wallet's index UTxO, because an LMS leaf may sign once and the index has to move. The other runs defer to that spend. Fees 0.49–0.52 ADA; blocks 5,513,071–075. The record is `2026-12-10-v2.json` in cardano-lms-wallet's preprod folder.
 
 Every leaf is written to `live2-lms2.json` before it signs, and a leaf is never asked to sign twice. So there's no fee bump on an over-budget signature here: the budget is declared with room instead (0.75B / 1.4M against 0.55–0.58B used). `lms2.py dry <tip>` runs the same three on the ledger's evaluator with a throwaway key.
 
