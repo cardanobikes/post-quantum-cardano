@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cardanochest wallets on Cardano preprod.
+"""cardanobikes wallets on Cardano preprod.
 
 Builds the SLH-DSA, Falcon and passkey wallet scripts with their keys applied, then builds, signs
 and checks spends with cardano-cli. The intent each wallet signs is read back from the real
