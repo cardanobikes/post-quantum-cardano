@@ -145,3 +145,7 @@ Apache-2.0, like the wallet repositories. The article around this folder is CC B
 ## SLH-DSA wallet v4, gated on the canary (11 December 2026)
 
 `slh4run.py`, the same shape as `lms4run.py`: setup, a payment on the canary-gated Ed25519 path, two refused attempts with a control, and a payment on the SLH-DSA path. It signs with cardano-slh-dsa-wallet's `signer/` built as a static binary, keyed by a secret label kept on the node machine. `2026-12-11-slh4.json` is the record; no keys in it.
+
+## Falcon wallet v4, gated on the canary (11 December 2026)
+
+`fal4run.py`, the same shape as `slh4run.py`, for the ETHFALCON variant. It signs with ZKNox's ETHFALCON Python reference from the `falw` bundle on the node machine, and checks each signature with cardano-falcon-wallet's `tests/falcon_model.py` before building. The key stays on the node machine. `2026-12-11-fal4.json` is the record, with the packed public key and no secret key.
