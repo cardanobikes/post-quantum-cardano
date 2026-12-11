@@ -170,6 +170,8 @@ A post-quantum DRep key protects that DRep's votes; delegators' own stake keys s
 
 The harness for the v3 wallets is `preprod/cw3.py` (SLH-DSA, Falcon, passkey, and the canary gate's post-quantum path) and `preprod/lms3.py`; they reuse `cw2.py` with the v3 scripts.
 
+**Gated on the canary (11 December 2026).** The LMS wallet's v4 adds an Ed25519 path that works only while the BIKES quantum canary is unclaimed: the owner signs and a reference input shows the canary's token. On preprod a payment on that path cost 0.241 tADA, against 0.470 on the LMS path in the same wallet; without the canary or without the owner the node's evaluator refused it ([cardano-lms-wallet](https://github.com/cardanobikes/cardano-lms-wallet#v4-gated-on-the-quantum-canary); harness `preprod/lms4run.py`, record `preprod/2026-12-11-lms4.json`). The other wallets aren't gated yet.
+
 ## Limits
 
 - **Unaudited, and not on mainnet.** Except for the SLH-DSA verifier, which had its own audit, nothing here has been audited. Each repository has unit tests and judge cases, including tampering and edge cases, and every wallet has made real spends on preprod.

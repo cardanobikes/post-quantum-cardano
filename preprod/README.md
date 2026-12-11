@@ -137,3 +137,7 @@ python3 lms2.py live <tip slot>
 ## License
 
 Apache-2.0, like the wallet repositories. The article around this folder is CC BY 4.0.
+
+## LMS wallet v4, gated on the canary (11 December 2026)
+
+`lms4run.py` is a standalone harness (standard library, `cardano-cli conway transaction build` against the node, with `pdata.py` from cardano-falcon-wallet and `lmsw.py` from cardano-lms-wallet next to it). It ran setup, a payment on the canary-gated Ed25519 path (`Classic`), a payment on the LMS path, and two `Classic` attempts the node's evaluator refused (no canary reference input; owner not a required signer), with a control that built. `2026-12-11-lms4.json` is the record; no keys in it.

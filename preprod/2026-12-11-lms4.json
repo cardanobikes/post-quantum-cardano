@@ -1,0 +1,86 @@
+{
+ "date": "2026-12-11",
+ "wallet": "cardano-lms-wallet wallet_v4 (case-on-Bool build)",
+ "script": "2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb",
+ "address": "addr_test1xq3ftkvre23tfwgzlr8hpsylxgeyqvjdl58mncv9q38g36ezjhvc8j4zkjus97x0wrqf7v3jgqeymlg0h8sc2pzw3r4szpd5dh",
+ "parameters": {
+  "seed": "5f459b4e15e13ef8d2b16f335aa4d62309f71d106cf09cf35ff6606c3dfe0770#0",
+  "canary_policy": "742cfbac4a859e04bb4cd2e5addc7118aca64efd603227151c84145c",
+  "canary_utxo": "1b057c2797508ae6794f9b7b1924f09b79d0c96694f4cabbc09ef185bacfb46c#0",
+  "owner": "d2c23449bd554abfdbac85147a8538894c18b19ca2bbbeb2c5ccda9a"
+ },
+ "lms_key0": "0000000100000006000000033ac5e8e6c6bd5f8e856d7edb6a0ba3d8d06a6343e9b5d6929bff57b7c0df0c5e1906bf7c5a3a6a0390a4e56c75aa62c7",
+ "reference_script": "0bd1e3444f866625be4ab66529e8474b5beb57611da4ff8b797762929c4b741a#0",
+ "setup": {
+  "txid": "0bd1e3444f866625be4ab66529e8474b5beb57611da4ff8b797762929c4b741a",
+  "fee": 422171,
+  "costs": [
+   {
+    "executionUnits": {
+     "memory": 49275,
+     "steps": 19401164
+    },
+    "lovelaceCost": 4242,
+    "scriptHash": "2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb"
+   }
+  ]
+ },
+ "classic": {
+  "txid": "c89322d8346177e71fd47a6f836a961ac39bc208715163bab8f986a7e07c5d7b",
+  "fee": 240662,
+  "size": 442,
+  "costs": [
+   {
+    "executionUnits": {
+     "memory": 178154,
+     "steps": 65584809
+    },
+    "lovelaceCost": 15009,
+    "scriptHash": "2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb"
+   }
+  ]
+ },
+ "lms": {
+  "txid": "ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8727ae39bc9a2b",
+  "leaf": 0,
+  "fee": 470360,
+  "size": 3167,
+  "costs": [
+   {
+    "executionUnits": {
+     "memory": 79308,
+     "steps": 29483078
+    },
+    "lovelaceCost": 6702,
+    "scriptHash": "2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb"
+   },
+   {
+    "executionUnits": {
+     "memory": 933099,
+     "steps": 533005988
+    },
+    "lovelaceCost": 92270,
+    "scriptHash": "2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb"
+   }
+  ],
+  "first_input": "0bd1e3444f866625be4ab66529e8474b5beb57611da4ff8b797762929c4b741a#1"
+ },
+ "refused_by_evaluator": {
+  "input": "ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8727ae39bc9a2b#2",
+  "control-both": {
+   "built": true,
+   "error": ""
+  },
+  "no-canary": {
+   "built": false,
+   "error": "Command failed: transaction build Error: The following scripts have execution failures: the script for transaction input 0 (in ascending order of the TxIds) failed with: Script hash: 581c2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb Script language: PlutusV3 Protocol version: Version 11 Script arguments: ScriptInfo: SpendingScript (TxOutRef {txOutRefId = ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8727ae39bc9a2b, txOutRefIdx = 2}) Nothing TxInfo: TxId: cead19af55007dff9015057dfa7e5a318aa6f9f186a171ad3f7074488d9f3075 Inputs: [ ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8"
+  },
+  "no-owner": {
+   "built": false,
+   "error": "Command failed: transaction build Error: The following scripts have execution failures: the script for transaction input 0 (in ascending order of the TxIds) failed with: Script hash: 581c2295d983caa2b4b902f8cf70c09f323240324dfd0fb9e185044e88eb Script language: PlutusV3 Protocol version: Version 11 Script arguments: ScriptInfo: SpendingScript (TxOutRef {txOutRefId = ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8727ae39bc9a2b, txOutRefIdx = 2}) Nothing TxInfo: TxId: 11671ab80ccd726ca083b9dd64370285c4b4e298db5b71327e97153beccca4e5 Inputs: [ ebe5761f3d3291980a9d244f933a081e187f371c929d9f4e3e8"
+  }
+ },
+ "leaves_used": {
+  "0": "8540edacb03c3b51debd7d610e49233c03411528c6e974032f0800147a8dd799"
+ }
+}
