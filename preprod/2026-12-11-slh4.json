@@ -1,0 +1,63 @@
+{
+ "date": "2026-12-11",
+ "wallet": "cardano-slh-dsa-wallet slh_dsa_wallet_v4",
+ "script": "0ef65e61d6b1ca46082ea4328115c79963ea7d4c183b25d6f9df5355",
+ "address": "addr_test1xq80vhnp66cu53sg96jr9qg4c7vk86nafsvrkfwkl804x4gw7e0xr443efrqst4yx2q3t3uev0486nqc8vjad7wl2d2s4rs0nw",
+ "slh_dsa_pk": "f325ce60f7cdaf20f28f89b2cce30cf9afb823ee34ca41afddd4cdeaf88c4cd4",
+ "parameters": {
+  "canary_policy": "742cfbac4a859e04bb4cd2e5addc7118aca64efd603227151c84145c",
+  "canary_utxo": "1b057c2797508ae6794f9b7b1924f09b79d0c96694f4cabbc09ef185bacfb46c#0",
+  "owner": "d2c23449bd554abfdbac85147a8538894c18b19ca2bbbeb2c5ccda9a"
+ },
+ "reference_script": "1e54c9497abcc04753d9439eead6802a0d22fd1dafe31dae7a0b50009f39804d#0",
+ "setup": {
+  "txid": "1e54c9497abcc04753d9439eead6802a0d22fd1dafe31dae7a0b50009f39804d",
+  "fee": 321129
+ },
+ "classic": {
+  "fee": 243472,
+  "txid": "41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee29051867ea4e6e6b",
+  "costs": [
+   {
+    "executionUnits": {
+     "memory": 52029,
+     "steps": 24681790
+    },
+    "lovelaceCost": 4782,
+    "scriptHash": "0ef65e61d6b1ca46082ea4328115c79963ea7d4c183b25d6f9df5355"
+   }
+  ],
+  "size": 440
+ },
+ "slh": {
+  "txid": "bcfd046b3f7bdc08a952d236c4d9070b9c2af343d6116f35c281ddee8dd64d64",
+  "fee": 909797,
+  "intent": "a6717870029e2605a9bcdbdbd7219231ad68103bda5a55e36020b795877f3132",
+  "costs": [
+   {
+    "executionUnits": {
+     "memory": 2700979,
+     "steps": 1998125778
+    },
+    "lovelaceCost": 299912,
+    "scriptHash": "0ef65e61d6b1ca46082ea4328115c79963ea7d4c183b25d6f9df5355"
+   }
+  ],
+  "size": 8444
+ },
+ "refused_by_evaluator": {
+  "input": "41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee29051867ea4e6e6b#1",
+  "control-both": {
+   "built": true,
+   "error": ""
+  },
+  "no-canary": {
+   "built": false,
+   "error": "Command failed: transaction build Error: The following scripts have execution failures: the script for transaction input 0 (in ascending order of the TxIds) failed with: Script hash: 581c0ef65e61d6b1ca46082ea4328115c79963ea7d4c183b25d6f9df5355 Script language: PlutusV3 Protocol version: Version 11 Script arguments: ScriptInfo: SpendingScript (TxOutRef {txOutRefId = 41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee29051867ea4e6e6b, txOutRefIdx = 1}) Nothing TxInfo: TxId: 52b835cabdd33cb709dfd6a6c7c9d7981289998f7ded1db1ff374fd59c9c7e67 Inputs: [ 41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee290"
+  },
+  "no-owner": {
+   "built": false,
+   "error": "Command failed: transaction build Error: The following scripts have execution failures: the script for transaction input 0 (in ascending order of the TxIds) failed with: Script hash: 581c0ef65e61d6b1ca46082ea4328115c79963ea7d4c183b25d6f9df5355 Script language: PlutusV3 Protocol version: Version 11 Script arguments: ScriptInfo: SpendingScript (TxOutRef {txOutRefId = 41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee29051867ea4e6e6b, txOutRefIdx = 1}) Nothing TxInfo: TxId: cfef8f5939dd1f269e2277efa2146713f4cc38407f31ea65eab36f93a6755f15 Inputs: [ 41366fd6b64181d9700de2fc35244ffd0fa3e40607ca6cee290"
+  }
+ }
+}
