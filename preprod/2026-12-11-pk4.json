@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-11",
+ "network": "preprod",
+ "wallet": "cardano-passkey-wallet wallet_v4 (BIKES/passkey-wallet/v4)",
+ "script": "a15aa8f267fbae1b872c859c00de343571000edd9f2efcff9163268c",
+ "address": "addr_test1xzs4428jvla6uxu89jzecqx7xs6hzqqwmk0jal8lj93jdr9pt250yelm4cdcwty9nsqdudp4wyqqahvl9m70lytry6xqnj97ze",
+ "script_bytes_applied": 5313,
+ "parameters": {
+  "passkey": "86b01110e7664491e048cde4daf62154fdb94871d86fcf3c3cbfb02922ea02d4afe8b2614279b06474b89600c320473de850e3ad59a4e4f3d60ada39404ed81b",
+  "canary_policy": "742cfbac4a859e04bb4cd2e5addc7118aca64efd603227151c84145c",
+  "canary_utxo": "1b057c2797508ae6794f9b7b1924f09b79d0c96694f4cabbc09ef185bacfb46c#0",
+  "recovery": "06b04ed9e3e7dc7d9d6d5849be0c42b9af38c990d404f25260e9e8a3b349cba3d8e8486ebb029d52a482b9b9dbb09eea"
+ },
+ "note": "Software P-256 TEST key in place of a passkey. Public keys only; no secret keys in this record.",
+ "setup": {
+  "txid": "cea687718b57ddfb0a2e64e1b5967d06f10b295a69921b76f5986f871f46b5f3",
+  "reference_script": "cea687718b57ddfb0a2e64e1b5967d06f10b295a69921b76f5986f871f46b5f3#0",
+  "deposit": "cea687718b57ddfb0a2e64e1b5967d06f10b295a69921b76f5986f871f46b5f3#1",
+  "deposit_lovelace": 100000000
+ },
+ "pay_passkey_with_canary": {
+  "txid": "57bd189e9061082ff0dcf25e96aa390345e64bc1a00188c81bb96b93ef58e4ca",
+  "fee": 714469,
+  "intent": "0d7c88c745b32d0d0e837001d3ba276a7b0cf4f1e68cf502b4d172822f3c4349",
+  "steps": 1695300463,
+  "memory": 4298594,
+  "script_lovelace": 370261,
+  "size": 887
+ },
+ "refusals": {
+  "input": "57bd189e9061082ff0dcf25e96aa390345e64bc1a00188c81bb96b93ef58e4ca#1",
+  "control_with_canary": "evaluated",
+  "no_canary": "refused: script failure",
+  "submitted": false
+ },
+ "recover_wots_sweep_no_canary": {
+  "txid": "0105ac8c20402385229df612f6d53b5c2606c5f890c32771773b09e8ef91bf72",
+  "fee": 473569,
+  "intent": "95453e294e209c13ca3903e508a18c961576187ad1fb9b3fbd05846fb05de97d",
+  "steps": 430001896,
+  "memory": 1095540,
+  "script_lovelace": 94216,
+  "size": 2427
+ }
+}

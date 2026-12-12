@@ -149,3 +149,22 @@ Apache-2.0, like the wallet repositories. The article around this folder is CC B
 ## Falcon wallet v4, gated on the canary (11 December 2026)
 
 `fal4run.py`, the same shape as `slh4run.py`, for the ETHFALCON variant. It signs with ZKNox's ETHFALCON Python reference from the `falw` bundle on the node machine, and checks each signature with cardano-falcon-wallet's `tests/falcon_model.py` before building. The key stays on the node machine. `2026-12-11-fal4.json` is the record, with the packed public key and no secret key.
+
+## Passkey wallet v4, gated on the canary, with a post-quantum recovery key (11 December 2026)
+
+`pk4run.py` runs cardano-passkey-wallet's `wallet_v4`. The script takes three parameters: the P-256 key, the canary's token policy and a WOTS+C recovery key.
+
+- **Keys:** a software P-256 TEST key stands in for the passkey. Both secret keys stay on the node machine.
+- **Files next to it:** `pdata.py` from cardano-falcon-wallet; `p256_half.py` and `wotsc_ref.py` from cardano-passkey-wallet's `gen/`.
+- **How it signs:** it builds each spend with a placeholder redeemer and reads the TxInfo from the node's refusal. It then signs `intent_v4` and has the node evaluate the result before signing the transaction. The recovery key's placeholder is zeros, so the one-time key signs only once.
+- **Script:** `a15aa8f2…` (5,313 bytes applied).
+
+| Step | Tx | Fee | Script |
+|---|---|---|---|
+| Setup: reference script, 100 tADA to the wallet | `cea68771…` | | |
+| Passkey payment, canary as reference input | `57bd189e…` | 0.714 ADA | 1.70B / 4.30M (370,261) |
+| Recovery sweep, no canary, everything to a key address | `0105ac8c…` | 0.474 ADA | 430M / 1.10M (94,216) |
+
+- **Refusal:** the same kind of assertion over a payment from the change UTxO evaluated with the canary reference input and was refused without it (script failure). Neither transaction was submitted.
+- **Fees:** each fee follows the declared budgets (2B / 5M and 600M / 1.4M), not the units used.
+- **Record:** `2026-12-11-pk4.json` (public keys only).
