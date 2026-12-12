@@ -168,3 +168,19 @@ Apache-2.0, like the wallet repositories. The article around this folder is CC B
 - **Refusal:** the same kind of assertion over a payment from the change UTxO evaluated with the canary reference input and was refused without it (script failure). Neither transaction was submitted.
 - **Fees:** each fee follows the declared budgets (2B / 5M and 600M / 1.4M), not the units used.
 - **Record:** `2026-12-11-pk4.json` (public keys only).
+
+## Dual post-quantum wallet, Falcon-512 and SLH-DSA both required (11 December 2026)
+
+`dualrun.py` runs [cardano-dual-pq-wallet](https://github.com/cardanobikes/cardano-dual-pq-wallet). Every spend carries an ETHFALCON Falcon-512 signature and an SLH-DSA-SHA2-128s signature over the same intent.
+
+- **Script:** `8614855f…` (7,071 bytes with both keys).
+- **Signing:** with the `falw` bundle and `slh-signer` on the node machine. It builds with a placeholder redeemer, reads the TxInfo from the node's refusal, signs, and has the node evaluate the result.
+
+| Step | Tx | Fee | Script |
+|---|---|---|---|
+| Setup: reference script, 100 tADA to the wallet | `f8bdb40f…` | | |
+| Pay 10 tADA, change back to the wallet (11,136 bytes) | `9f761585…` | 1.715 ADA | 5.77B / 7.93M (873,534) |
+| Spend the change from the same address | `315ba9a6…` | 1.713 ADA | 5.68B / 7.87M (863,797) |
+
+- **Refusals:** a payment with one bit of the Falcon signature flipped, and one with one bit of the SLH-DSA signature flipped, were both refused by the node's evaluator. Neither was submitted.
+- **Record:** `2026-12-11-dual.json` (public keys only).
