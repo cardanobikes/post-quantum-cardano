@@ -64,7 +64,8 @@ Every cost is execution fee as Cardano mainnet charges it: 0.0577 lovelace per m
 | LMS (H10, W4), index on chain | 0.097 ADA | 0.56B (6%) | 0.98M (6%) | 2,512 B | 0.424–0.457 ADA |
 | SLH-DSA-SHA2-128s | 0.303 ADA | 2.03B (20%) | 2.72M (16%) | 7,856 B | 0.886 ADA |
 | Falcon-512, ETHFALCON hash | 0.566 ADA | 3.70B (37%) | 5.18M (31%) | 2,600 B (packed) | 0.940 ADA |
-| Falcon-512, standard SHAKE256 | 1.327 ADA | 7.06B (71%) | 14.17M (86%) | 2,600 B (packed) | 1.730 ADA |
+| Falcon-512, standard SHAKE256 (v1 to v4) | 1.327 ADA | 7.06B (71%) | 14.17M (86%) | 2,600 B (packed) | 1.730 ADA |
+| Falcon-512, standard SHAKE256, v5 (15 Dec) | 0.590-0.656 ADA | 2.94-3.22B (29-32%) | 6.56-7.34M (40-45%) | 666 B (standard) | about 0.95-1.0 ADA (estimate; not yet run on preprod) |
 | Passkey, P-256 | 0.365 ADA | 1.65B (16%) | 4.26M (26%) | WebAuthn assertion | 0.629 ADA |
 
 ### Vault: one-time keys
@@ -85,7 +86,7 @@ Grinding costs the signer, not the chain: at S = 640 it expects about 1.4 millio
 
 ### Falcon wallet: smaller signatures, draft standard
 
-[cardano-falcon-wallet](https://github.com/cardanobikes/cardano-falcon-wallet) wraps [plutus-falcon](https://github.com/cardanobikes/plutus-falcon). The lattice check runs as one big-integer multiplication (Kronecker substitution, 40-bit slots, modulo 2²⁰⁴⁸⁰ + 1), and the signature arrives pre-expanded so the script needs no decompression. The cheaper variant uses ETHFALCON's Keccak-based hash-to-point (ZKNox; the Keccak-PRNG option of EIP-8052), since Plutus already has `keccak_256`. The same Falcon key could then also be checked on Ethereum. Standard Falcon with SHAKE256 also works, but at 86% of a transaction's memory it leaves room for nothing else. CIP-0206 leaves Falcon out for now, because FIPS 206 is still a draft and Falcon signing uses floating point.
+[cardano-falcon-wallet](https://github.com/cardanobikes/cardano-falcon-wallet) wraps [plutus-falcon](https://github.com/cardanobikes/plutus-falcon). The lattice check runs as one big-integer multiplication (Kronecker substitution, 40-bit slots, modulo 2²⁰⁴⁸⁰ + 1), and the signature arrives pre-expanded so the script needs no decompression. The cheaper variant uses ETHFALCON's Keccak-based hash-to-point (ZKNox; the Keccak-PRNG option of EIP-8052), since Plutus already has `keccak_256`. The same Falcon key could then also be checked on Ethereum. Standard Falcon with SHAKE256 also works, but in v1 to v4, at 86% of a transaction's memory, it leaves room for nothing else. The wallet's v5 (15 December) changes that: it wraps plutus-falcon's new standard verifier, our entry that became the record in improve.blue's `plutus-falcon-512` challenge (0.770 ADA per check there, 40.3 times cheaper than its baseline). It takes Falcon's standard encodings, decompresses the 666-byte signature on chain, and checks a spend for 0.59-0.66 ADA in 40-45% of a transaction's memory (judge figures; not yet run on preprod). CIP-0206 leaves Falcon out for now, because FIPS 206 is still a draft and Falcon signing uses floating point.
 
 ### Passkey wallet: not post-quantum, but the same lesson
 
@@ -95,8 +96,8 @@ P-256 isn't post-quantum. It's here because it shows the same gap: Plutus has no
 
 ## What builtins would change
 
-- **CIP-0206 (ML-DSA and SLH-DSA builtins)**, by Quantova, status Proposed. It turns the SLH-DSA wallet's 0.30 ADA check into a builtin call. It also makes ML-DSA possible at all. In a script, ML-DSA-44 needs about 99 Keccak-f[1600] permutations of SHAKE hashing. At about 0.084 ADA each, at most 16 fit in a transaction's memory.
-- **A Keccak-f[1600] builtin** ([plutus-keccak-builtin](https://github.com/cardanobikes/plutus-keccak-builtin), a draft proposal). It would make the SHAKE-based schemes affordable in scripts, standard Falcon included, without a new builtin per scheme.
+- **CIP-0206 (ML-DSA and SLH-DSA builtins)**, by Quantova, status Proposed. It turns the SLH-DSA wallet's 0.30 ADA check into a builtin call. It also makes ML-DSA practical. The best ML-DSA-44 verifier in a script, the record in improve.blue's `plutus-ml-dsa-44` challenge (maxalexweber1-try14-20261214), costs 1.755 ADA per check but still needs 121% of a transaction's memory and 102% of its CPU, and about 72% of its execution is Keccak-f[1600] permutations for SHAKE hashing.
+- **A Keccak-f[1600] builtin** ([plutus-keccak-builtin](https://github.com/cardanobikes/plutus-keccak-builtin), a draft proposal). It would make the SHAKE-based schemes affordable in scripts, standard Falcon included, without a new builtin per scheme. Keccak is about 72% of the execution of both improve.blue records, standard Falcon-512 (0.770 ADA per check) and ML-DSA-44 (1.755 ADA). The same Falcon verifier with ETHFALCON's Keccak-PRNG hash on the existing `keccak_256` builtin costs 0.211 ADA per check, about what standard Falcon would cost with the builtin; ML-DSA-44 would come to roughly 0.5-0.6 ADA and fit in one transaction. Both of those are estimates, not measurements.
 - **A secp256r1 builtin** ([plutus-secp256r1](https://github.com/cardanobikes/plutus-secp256r1), a draft proposal following Ethereum's EIP-7951). A passkey spend would drop from about 0.63 ADA to about 0.25 ADA. It would also free the quarter of a transaction's memory that one passkey check takes now, so a passkey wallet could sit next to other scripts.
 
 ## The base layer: block headers
@@ -178,7 +179,7 @@ The harness for the v3 wallets is `preprod/cw3.py` (SLH-DSA, Falcon, passkey, an
 - **One run each.** The preprod fees come from one run per wallet. Execution varies by a few percent with the signature, and a fee depends on what else a transaction carries.
 - **Classical parts remain.** Collateral inputs are signed with Ed25519, though collateral is only taken if a script fails. Any classical stake key on a wallet's address stays exposed; each wallet's v2 avoids one by being its own stake credential.
 - **What a signature covers.** The wallets sign input references and outputs; each wallet's v2 also signs the fee, validity range, certificates, withdrawals and votes. Collateral, metadata and the transaction id stay unsigned. So a pending spend can be rebuilt under another transaction id, which was shown on preprod. In v1 the rebuilt spend can also drop the signer's TTL.
-- **Falcon's variant.** The cheaper Falcon wallet uses ETHFALCON's hash, not the standard one.
+- **Falcon's variant.** The ETHFALCON wallet uses ETHFALCON's hash, not the standard one. Since v5 the standard one costs nearly as little per check (judge figures; v5 hasn't run on preprod yet).
 
 ## Repositories
 
@@ -187,11 +188,11 @@ The harness for the v3 wallets is `preprod/cw3.py` (SLH-DSA, Falcon, passkey, an
 | [cardano-pq-vault](https://github.com/cardanobikes/cardano-pq-vault) | WOTS+C vault: one-time keys, 0.087 ADA per spend |
 | [cardano-lms-wallet](https://github.com/cardanobikes/cardano-lms-wallet) | LMS (RFC 8554) wallet, reusable address, 1,024 spends per key, leaf index kept on chain, 0.097 ADA execution per spend; v2 is also its own stake and DRep credential |
 | [cardano-slh-dsa-wallet](https://github.com/cardanobikes/cardano-slh-dsa-wallet) | SLH-DSA (FIPS 205) wallet, reusable address, 0.303 ADA per spend; v2 is also its own stake and DRep credential |
-| [cardano-falcon-wallet](https://github.com/cardanobikes/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; v2 is also its own stake and DRep credential; Plutus Data encoder for computing messages |
+| [cardano-falcon-wallet](https://github.com/cardanobikes/cardano-falcon-wallet) | Falcon-512 wallet, reusable address, 0.566 ADA per spend; v2 is also its own stake and DRep credential; v5 checks standard Falcon-512 with standard encodings for 0.59-0.66 ADA; Plutus Data encoder for computing messages |
 | [cardano-passkey-wallet](https://github.com/cardanobikes/cardano-passkey-wallet) | Passkey (WebAuthn, P-256) wallet, 0.365 ADA per spend with half-size verification, checked with a real Touch ID passkey; v2 is also its own stake and DRep credential |
 | [cardano-quantum-canary](https://github.com/cardanobikes/cardano-quantum-canary) | A secp256k1 bounty nobody holds the key to, and a gate whose Ed25519 path closes once it's claimed; ran on preprod |
 | [aiken-wots-c](https://github.com/cardanobikes/aiken-wots-c) | WOTS+C signature check in Aiken, 0.078 ADA |
-| [plutus-falcon](https://github.com/cardanobikes/plutus-falcon) | Falcon-512 checks in hand-written UPLC, 0.560 and 1.32 ADA |
+| [plutus-falcon](https://github.com/cardanobikes/plutus-falcon) | Falcon-512 checks in hand-written UPLC: standard Falcon-512 with standard encodings, 0.770 ADA per check (the improve.blue record); the ETHFALCON variant, 0.211 ADA per check; earlier versions 0.560 and 1.32 ADA |
 | [plutus-keccak-builtin](https://github.com/cardanobikes/plutus-keccak-builtin) | Draft proposal: a Keccak-f[1600] builtin |
 | [plutus-secp256r1](https://github.com/cardanobikes/plutus-secp256r1) | Draft proposal: a secp256r1 (passkey) builtin |
 | [cardano-pool-pq-registry](https://github.com/cardanobikes/cardano-pool-pq-registry) | A pool commits to a post-quantum key now, signed by its cold key (experimental metadata convention, one-file Python tool) |
@@ -204,7 +205,7 @@ The harness for the v3 wallets is `preprod/cw3.py` (SLH-DSA, Falcon, passkey, an
 - **Quantova:** CIP-0206 (ML-DSA and SLH-DSA builtins), the ML-DSA-44 SumKES reference (5,364 bytes), and CIPs PR #1341 (ML-DSA-44 KES leaf). **hjeljeli32:** CIPs PR #1320, CPS-0030's measurement of Falcon as the KES leaf.
 - **Muhammed F. Esgin, Oguzhan Ersoy, Veronika Kuchta, Julian Loss, Amin Sakzad, Ron Steinfeld, Wayne Yang and Raymond K. Zhao:** iVRF (ASIA CCS 2023), and Esgin's comparison of post-quantum VRF sizes. **CIP-0164** (William Wolff, Brian W Bush, Sebastian Nagel, Nicolas Frisby, Giorgos Panagiotakos, Andre Knipsel, Yves Hauser, Simon Gellis, Paul Clark): Leios's header-size assumption.
 - **IntersectMBO:** cardano-node and cardano-cli. **IOG:** Mithril, which bootstrapped the preprod node. **Koios:** the independent check of the preprod transactions.
-- **Ryun1 and improve.blue:** the challenges, `uplc-judge` and its pinned cost model, and the proposed `aiken-wots-c` and `kes-pq-header` challenges.
+- **Ryun1 and improve.blue:** the challenges, `uplc-judge` and its pinned cost model, and the proposed `aiken-wots-c` and `kes-pq-header` challenges. **Minhcardanian** proposed `plutus-falcon-512`. **ramosn** (ramosn-falcon-compact and earlier entries) and **maxalexweber1** (maxalexweber1-try14-20261214, the `plutus-ml-dsa-44` record, whose Keccak engine it uses): the work the standard Falcon verifier builds on, used under Apache-2.0.
 - **ZKNox (Renaud Dubois, Simon Masson and team)** and the **EIP-8052 authors** (Renaud Dubois, Simon Masson, Antonio Sanso, Marius van der Wijden, Kevaundray Wedderburn, Zhenfei Zhang, Nicolas Consigny): ETHFALCON and the Keccak-PRNG hash-to-point. **Thomas Prest:** the original falcon.py.
 - **The Falcon team** (Fouque, Hoffstein, Kirchner, Lyubashevsky, Pornin, Prest, Ricosset, Seiler, Whyte, Zhang). **The SPHINCS+ team** (Aumasson, Bernstein, Beullens, Dobraunig, Eichlseder, Fluhrer, Gazdag, Hülsing, Kampanakis, Kölbl, Lange, Lauridsen, Mendel, Niederhagen, Rechberger, Rijneveld, Schwabe, Westerbaan). **NIST:** FIPS 204, FIPS 205, the FIPS 206 draft and NIST IR 8547.
 - **WOTS+C:** Hülsing, Kudinov, Ronen and Yogev. **RFC 8554 (LMS):** McGrew, Curcio and Fluhrer. **NIST SP 800-208.** **QRL:** the protocol-level one-time-signature index, precedent for keeping the LMS index on chain.
